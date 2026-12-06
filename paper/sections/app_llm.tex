@@ -27,13 +27,23 @@ unchanged. The data-free ranks do not change the picture: the \textsc{gd} and \t
 head edit ($-3.4$ at $\alpha=1$) but still worse than $\theta_1$. Going back to the SFT parent costs 16 IFEval
 points and 5 GSM8K points, so DPO did improve the model; it is extrapolating further along its update that does
 not. Hence the behaviour change of DPO lives in a low-rank head, and the tail behaves like noise, but on this pair
-pushing further along the head is not an improvement either. \LLMSTATUS{}
+pushing further along the head is not an improvement either.
+
+\paragraph{DPO$\to$RLVR.} The second pair, from \texttt{OLMo-2-0425-1B-DPO} to the RLVR-trained
+\texttt{OLMo-2-0425-1B-Instruct}, shows the same pattern (Table~\ref{tab:llmB32}): \LLMBTEXT{} \LLMSTATUS{}
 
 \begin{table}[h]
 \centering\small
 \caption{OLMo-2-1B SFT$\to$DPO, edited weights stored and run in fp32. Accuracy (\%) and difference to $\theta_1$.}
 \label{tab:llm32}
 \input{tables/llm_A32}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{OLMo-2-1B DPO$\to$RLVR (Instruct), fp32. Same format as Table~\ref{tab:llm32}.}
+\label{tab:llmB32}
+\input{tables/llm_B32}
 \end{table}
 
 \begin{table}[h]
