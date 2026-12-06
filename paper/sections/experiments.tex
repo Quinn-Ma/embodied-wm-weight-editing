@@ -1,0 +1,124 @@
+\section{Results}
+\label{sec:results}
+
+All numbers in this section are differences to $\theta_1$ on the same episodes with the same diffusion noise.
+To measure how precise such a difference can be, we rolled out $\theta_1$ twice in independent jobs: the GPU kernels
+are not bit-deterministic, but the two runs differ by $0.000$\,dB PSNR overall and by $0.011$\,dB on frames 25+
+(row ``$\theta_1$ re-run'' in Table~\ref{tab:screen}). Differences of a few hundredths of a dB are therefore
+measurable, and the bootstrap intervals are dominated by variation across episodes.
+
+\subsection{Moving along the update: \texorpdfstring{$\theta_1$}{theta1} is a local optimum}
+\label{sec:expo}
+
+Table~\ref{tab:screen} and Figure~\ref{fig:alpha} show ExPO ($\alpha>0$) and WiSE-FT ($\alpha<0$) on the 30
+selection episodes. Every step along the update makes the world model worse, in both directions. At
+$|\alpha|=0.02$ the loss is small ($-0.07$ and $-0.06$\,dB, intervals touching zero), at
+$|\alpha|=0.05$ it is $0.31$\,dB in either direction, and at $|\alpha|=0.1$ it is about one dB
+(and ExPO with $\alpha=0.25$ loses 4.1\,dB). The curve is close to symmetric around
+$\alpha=0$, which is what one expects if fine-tuning converged along this direction.
+
+The two directions fail differently over the horizon. Moving toward the parent costs mostly in the first chunk
+(WiSE-FT $\alpha{=}-0.05$: $-0.51$\,dB on frames 1--12, $-0.04$\,dB on frames 25+), while extrapolating costs
+mostly late in the rollout (ExPO $\alpha{=}0.05$: $-0.25$ and $-0.54$\,dB). A plausible reading is that the parent
+direction trades single-step accuracy for a more stable visual prior, and extrapolation amplifies whatever error
+compounds; but neither is a net gain at any step size we tried.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/wm_alpha_curves.pdf}
+\caption{Change relative to $\theta_1$ as a function of the step $\alpha$ (30 selection episodes; shaded: 95\%
+paired bootstrap interval). $\alpha<0$ interpolates toward the parent (WiSE-FT), $\alpha>0$ extrapolates (ExPO,
+\textsc{head}, \textsc{tail}).}
+\label{fig:alpha}
+\end{figure}
+
+\subsection{Spectral edits: the head of the update is the sharp direction}
+\label{sec:spex}
+
+Restricting the step to the rank-64 head of each matrix does not help: \textsc{head} with $\alpha=0.05$ loses
+$0.35$\,dB and with $\alpha=0.1$ loses $1.05$\,dB. Shrinking the residual toward the parent (\textsc{tail},
+$\alpha<0$) also hurts, while extrapolating the residual is nearly free (\textsc{tail} $\alpha=0.1$:
+$-0.03$\,dB, interval $[-0.14, +0.08]$). The rank rule hardly matters: at $\alpha=0.1$ the head loses
+$1.05$\,dB with $r=64$, $1.06$\,dB with $r=256$ and $1.11$\,dB with the per-matrix Gavish--Donoho rank, although the
+three heads differ in size by a factor of 1.4. The damage comes from the first few dozen directions.
+Keeping only a low-rank part of the fine-tune is also costly: \textsc{proj} with $r=256$, i.e.\ the parent plus
+the rank-256 truncation of every matrix's update, loses $2.35$\,dB, so the embodied update cannot be compressed
+into a LoRA-sized adapter after the fact without a large loss.
+
+Because the head, the tail and the full update have very different norms (the rank-64 heads hold 26\% of
+$\|\D\|^2$ even though they hold 78\% of the energy of a median matrix), we plot every edit against its size
+$\|\theta-\theta_1\|/\|\theta_1\|$ (Figure~\ref{fig:dose}). At equal size, a step along the head costs three to five
+times more PSNR than a step along the full update, and a step along the tail about three times less. The update's
+dominant singular directions are therefore the directions in which $\theta_1$ is most sharply optimal, consistent
+with the observation that gradient descent moves mostly within a few high-curvature
+directions~\citep{gurari2018tiny}. Amplifying them, which is what ExPO and SpEx-\textsc{head} do, is the worst
+possible edit of a given size. \draftnote{Random-direction control: same size, \dots}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/dose.pdf}
+\caption{Every edit on the selection episodes, placed by its size. Open markers move toward $\theta_0$
+($\alpha<0$ or \textsc{proj}), filled markers away from it. Error bars: 95\% paired bootstrap intervals.}
+\label{fig:dose}
+\end{figure}
+
+\subsection{Where the update is sharp}
+\label{sec:modules}
+
+We now restrict ExPO to one kind of matrix at a time, leaving all others at $\theta_1$
+(Table~\ref{tab:screen}, rows marked with a module). With $\alpha=0.1$, extrapolating only the adaLN modulation
+layers loses $0.45$\,dB, although it is the smallest of the four edits ($s=0.65\times10^{-2}$). Self-attention
+loses $0.14$\,dB (frames 25+: $0.33$\,dB), cross-attention $0.02$\,dB, and the MLPs, which carry the largest
+share of the update, lose nothing in PSNR ($-0.003$\,dB, interval $[-0.11, +0.09]$), with small but significant
+losses in SSIM and LPIPS. The four module losses add up to $0.60$\,dB, less than the $0.99$\,dB of the full step, so
+the modules also interact.
+
+Near a local optimum the loss grows quadratically with the step, so we compare directions by an effective
+curvature $\kappa=-\Delta\mathrm{PSNR}/s^2$, where $s=\|\theta-\theta_1\|/\|\theta_1\|$ (Table~\ref{tab:curv}). The
+ranking is consistent across all edits: the adaLN step is about 14 times sharper than a step along the whole update,
+the rank-64 head two to four times sharper, the attention layers and the tail two to five times flatter, and the MLP
+direction is flat within our resolution. The parts of the update that are low-rank (the adaLN layers, whose update
+is nearly rank one, and the head of every matrix) are where $\theta_1$ is most sharply optimal; the high-rank
+parts, the MLPs and the tail, are nearly flat to first order but, as Section~\ref{sec:spex} shows, still do not
+improve when amplified. \draftnote{WiSE-FT per module ($\alpha=-0.1$) and larger MLP-only / all-but-adaLN steps.}
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Effective curvature along each edit of size $s\le0.045$ on the selection episodes, sorted from sharpest
+to flattest. $\kappa=-\Delta\mathrm{PSNR}/s^2$ with the 95\% paired bootstrap interval; italic: $\Delta$PSNR
+significantly below zero.}
+\label{tab:curv}
+\input{tables/curv}
+\end{table}
+
+\subsection{Held-out test and action following}
+\label{sec:test}
+
+Only two edits on the selection episodes have intervals that touch zero in PSNR: ExPO and WiSE-FT with
+$|\alpha|=0.02$. We re-evaluate both on the 70 disjoint test episodes (Table~\ref{tab:test}; $\theta_1$ on these
+episodes comes from the same 100-episode run that provided the noise floor, with identical inputs and noise).
+ExPO with $\alpha=0.02$ is significantly worse ($-0.09$\,dB, interval $[-0.13,-0.06]$), in the first and second
+chunk alike. WiSE-FT with $\alpha=-0.02$ is indistinguishable from $\theta_1$ in PSNR ($-0.02$\,dB,
+$[-0.07,+0.04]$) and slightly but significantly worse in SSIM and LPIPS. No edit improves on the released model on
+held-out episodes.
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Test episodes (70, disjoint from the selection episodes). Same format as Table~\ref{tab:screen}.}
+\label{tab:test}
+\input{tables/wm_test}
+\end{table}
+
+\draftnote{Action-shuffle control: does the metric see the actions?}
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Selection episodes (30). Absolute values for $\theta_1$; for every edit, the difference to $\theta_1$.
+Bold / italic: 95\% paired bootstrap interval above / below zero (for PSNR, higher is better; SSIM likewise;
+LPIPS lower is better).}
+\label{tab:screen}
+\input{tables/wm_screen}
+\end{table}

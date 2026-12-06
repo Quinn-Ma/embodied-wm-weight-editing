@@ -1,0 +1,53 @@
+  <section class="tldr"><h2>TL;DR</h2><p>__TLDR__</p></section>
+
+  <section><h2>Question</h2>
+  <p>Robot world models are now made by fine-tuning a video foundation model θ<sub>0</sub> on robot trajectories, giving an action-conditioned model θ<sub>1</sub>. For language models, such a pair of public checkpoints can be turned into a better model without any training: <i>extrapolate</i> past the fine-tune (ExPO, θ<sub>1</sub>+αΔ) or <i>interpolate</i> back toward the parent (WiSE-FT, α&lt;0), where Δ = θ<sub>1</sub> − θ<sub>0</sub>. We ask whether this works for an embodied world model, and we add <b>spectral extrapolation (SpEx)</b>: per weight matrix, move only along the top-r singular directions of Δ (<i>head</i>) or only along the rest (<i>tail</i>), with r fixed or chosen without data.</p>
+  <div class="kpis">
+   <div class="kpi"><b>Cosmos-Predict2.5-2B</b><span>θ<sub>0</sub> = released parent (308eb96c), θ<sub>1</sub> = robot/action-cond (Bridge)</span></div>
+   <div class="kpi"><b>__NCONF__ edits</b><span>ExPO, WiSE-FT, SpEx head / tail / proj, per-module, random-direction control</span></div>
+   <div class="kpi"><b>30 + 70 episodes</b><span>select on 30 Bridge test episodes, confirm on 70 disjoint ones</span></div>
+   <div class="kpi"><b>full rollouts</b><span>official autoregressive inference, PSNR / SSIM / LPIPS by horizon</span></div>
+  </div>
+  </section>
+
+  <section><h2>Finding 1 — the embodied update is huge, and split by function</h2>
+  <figure><img src="assets/spectrum.png" alt="Spectrum of the update" loading="lazy"><figcaption><b>Figure 1.</b> Left: energy of Δ in its top-k singular directions per matrix. Right: size of the update per matrix. The robot fine-tune moved the weights by <b>37%</b> of their norm (LLM alignment steps: 0.3–0.4%). Self-attention and MLPs changed by 65–71% in high-rank directions; the adaLN time-step modulation changed by 29% in essentially one direction (rank-1 holds 64% of its energy).</figcaption></figure>
+  </section>
+
+  <section><h2>Finding 2 — θ<sub>1</sub> is a local optimum along its own update</h2>
+  <figure><img src="assets/alpha.png" alt="Alpha curves" loading="lazy"><figcaption><b>Figure 2.</b> Change in rollout quality vs. step α (0 = θ<sub>1</sub>; α&lt;0 toward the parent). Both directions hurt, symmetrically, from |α| = 0.05 on. Toward the parent costs early frames; extrapolation costs late frames.</figcaption></figure>
+  {{screen}}
+  <p class="note">Selection episodes (30). Differences to θ<sub>1</sub>; <span class="pos">green</span> / <span class="neg">red</span> = 95% paired-bootstrap interval above / below zero. Running θ<sub>1</sub> twice changes PSNR by 0.000 dB (frames 25+: 0.011 dB), so even small differences are real.</p>
+  </section>
+
+  <section><h2>Finding 3 — the update's top singular directions are the sharpest</h2>
+  <figure><img src="assets/dose.png" alt="Dose response" loading="lazy"><figcaption><b>Figure 3.</b> Every edit placed by its size ‖θ − θ<sub>1</sub>‖/‖θ<sub>1</sub>‖. At equal size, a step along the rank-64 head of Δ costs 3–5× more PSNR than a step along the whole update, and a step along the tail about 3× less. ExPO and SpEx-head amplify exactly the directions in which the fine-tune is most sharply optimal.</figcaption></figure>
+  </section>
+
+  <section><h2>Finding 4 — the sharp directions are the low-rank ones</h2>
+  <p>We restricted the step to one kind of weight matrix at a time. Extrapolating only the adaLN modulation layers (the near rank-one part of the update) costs 0.45 dB, although it is the smallest of these edits. Self-attention costs 0.14 dB, cross-attention 0.02 dB, and the MLPs, which carry the largest and most high-rank part of the update, cost nothing measurable in PSNR. Dividing the loss by the squared edit size gives an effective curvature: the adaLN direction is about 14× sharper than the whole update, the rank-64 head 2–4× sharper, attention and the spectral tail flatter, and the MLP direction flat. __MODTEXT__</p>
+  {{modules}}
+  <p class="note">Selection episodes (30). Same format as above.</p>
+  </section>
+
+  <section><h2>Rollouts</h2>
+  <p>Same episode, same diffusion noise; left to right: recorded video, released θ<sub>1</sub>, WiSE-FT α = −0.1, ExPO α = +0.1, SpEx head α = +0.2. New chunks start at frames 13, 25, 37 and are conditioned on the model's own last frame.</p>
+  <div class="vids">
+   <figure><video src="assets/cmp_643.mp4" controls loop muted playsinline preload="metadata"></video><figcaption>Episode 643</figcaption></figure>
+   <figure><video src="assets/cmp_978.mp4" controls loop muted playsinline preload="metadata"></video><figcaption>Episode 978</figcaption></figure>
+   <figure><video src="assets/cmp_191.mp4" controls loop muted playsinline preload="metadata"></video><figcaption>Episode 191</figcaption></figure>
+  </div>
+  </section>
+
+  <section><h2>Held-out test</h2>
+  <p>Only two edits had selection intervals touching zero: ExPO and WiSE-FT with |α| = 0.02. On 70 disjoint test episodes, ExPO α = +0.02 is significantly worse (−0.09 dB, 95% CI [−0.13, −0.06]) and WiSE-FT α = −0.02 is indistinguishable from θ<sub>1</sub> in PSNR (−0.02 dB, [−0.07, +0.04]) and slightly worse in SSIM and LPIPS. No edit beats the released model.</p>
+  {{test}}
+  __CONTROLS__
+  </section>
+
+  <section><h2>What this means</h2>
+  <p>Training-free extrapolation works for LLM alignment because preference training stops early along a direction in which the loss is still falling. The embodied fine-tune did not stop early: the quality curve along its update is nearly symmetric around θ<sub>1</sub>, so the fine-tune converged along that direction, and the update's dominant singular directions are where the optimum is sharpest. Before trying ExPO-style edits on another fine-tune, one SVD pass over the update (which parts are low-rank, how big is it) and a handful of rollouts at ±α tell you whether there is anything to gain.</p>
+  <p class="note">Limitations: one model pair (the smallest public embodied pair), one dataset (Bridge), pixel metrics only (no FVD, no downstream policy evaluation), one noise seed per episode. The OLMo-2-1B probe in the paper's appendix shows the same pattern on a tiny, bf16-quantized update: extrapolating the head hurts, the tail is inert.</p>
+  </section>
+
+  <section><h2>Paper (draft)</h2><div class="thumbs"><a href="assets/paper.pdf" target="_blank" rel="noopener"><img src="assets/page1.png" alt="Page 1" loading="lazy"></a><a href="assets/paper.pdf" target="_blank" rel="noopener"><img src="assets/page2.png" alt="Page 2" loading="lazy"></a><a href="assets/paper.pdf" target="_blank" rel="noopener"><img src="assets/page3.png" alt="Page 3" loading="lazy"></a><a href="assets/paper.pdf" target="_blank" rel="noopener"><img src="assets/page4.png" alt="Page 4" loading="lazy"></a></div><p class="muted"><a href="assets/paper.pdf" target="_blank" rel="noopener">Download PDF</a></p></section>

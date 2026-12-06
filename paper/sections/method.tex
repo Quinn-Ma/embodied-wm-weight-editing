@@ -1,0 +1,48 @@
+\section{Method}
+\label{sec:method}
+
+\paragraph{Setting.}
+We are given two released checkpoints of the same architecture. $\theta_0$ is a parent model, here a pretrained
+video foundation model, and $\theta_1$ is obtained from $\theta_0$ by fine-tuning, here on robot trajectories with
+action conditioning. Parameters that exist only in $\theta_1$, such as the action embedder, are left unchanged.
+For every shared weight tensor we write the update as $\D = W_1 - W_0 \in \mathbb{R}^{m\times n}$; tensors with more
+than two dimensions are reshaped to $(m,\cdot)$. We do not train, compute gradients or look at training data.
+A small set of evaluation episodes is used only to choose among a handful of edits, and every choice is then
+re-tested on disjoint episodes.
+
+\paragraph{Baselines: moving along the whole update.}
+ExPO~\citep{zheng2025expo} sets $W = W_1 + \alpha\D$ with one global $\alpha>0$, on the hypothesis that fine-tuning
+stopped short along a good direction. With $\alpha<0$ the same formula interpolates back toward the parent, as in
+WiSE-FT~\citep{wortsman2022wiseft}, on the opposite hypothesis that fine-tuning overshot and lost useful priors.
+For a world model both hypotheses are plausible: the fine-tune might under-fit the action-to-pixel mapping, or it
+might have eroded the parent's visual prior on a small robot dataset.
+
+\paragraph{Spectral extrapolation (SpEx).}
+Let $\D = U\Sigma V^\top$ and let $\Pk(\D)=\sum_{i\le r}\sigma_i u_i v_i^\top$ be its rank-$r$ head. We consider
+\begin{align}
+\textsc{head:}\quad & W = W_1 + \alpha\,\Pk(\D), \\
+\textsc{tail:}\quad & W = W_1 + \alpha\,(\D-\Pk(\D)), \\
+\textsc{proj:}\quad & W = W_0 + \Pk(\D).
+\end{align}
+\textsc{head} moves only along the dominant directions of the update. \textsc{tail} with $\alpha>0$ is its
+control; with $\alpha<0$ it shrinks the residual of the update toward the parent, which removes what a low-rank
+model of the fine-tune cannot explain (with $\alpha=-1$ this equals \textsc{proj} on matrices).
+One-dimensional parameters (norm scales, biases) receive the plain $\alpha\D$ update in \textsc{head} and
+\textsc{tail}, so the spectral filter on matrices is the only difference from ExPO.
+
+\paragraph{Choosing $r$ without data.}
+We compare fixed ranks ($r\in\{64,256\}$) with the Gavish--Donoho optimal hard threshold~\citep{gavish2014optimal}
+for unknown noise, $\tau = \omega(\beta)\,\mathrm{median}(\sigma_i)$ with $\beta=\min(m,n)/\max(m,n)$, which keeps
+the singular values that stand out from a noise bulk, separately for every matrix (\textsc{gd}). For bf16 LLM
+updates we also use the analytic rounding-noise edge (Appendix~\ref{app:impl}).
+
+\paragraph{Where to edit.}
+A DiT block of the world model has four kinds of matrices: self-attention over space-time tokens, cross-attention to
+the (here empty) text embedding, the MLP, and the adaLN modulation layers that map the diffusion time step to
+per-channel scales and shifts. Section~\ref{sec:spectrum} shows that the fine-tune changes these four very
+differently, so we also restrict any edit to one kind of matrix and leave the rest at $\theta_1$.
+
+\paragraph{Cost.}
+An edit needs one thin SVD per matrix of $\D$. For the 2B-parameter DiT this takes about five minutes on one
+shared H100; we cache $\Pk(\D)$, so every further $\alpha$ costs about 20 seconds of CPU work. The edited model has
+the size and speed of $\theta_1$.

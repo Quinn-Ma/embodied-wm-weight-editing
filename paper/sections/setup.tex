@@ -1,0 +1,34 @@
+\section{Experimental Setup}
+\label{sec:setup}
+
+\paragraph{World model.}
+We use Cosmos-Predict2.5-2B~\citep{cosmos2025predict25}, the smallest public video foundation model that has
+both a general checkpoint and an embodied, action-conditioned fine-tune of the same architecture.
+$\theta_1$ is the released \nolinkurl{robot/action-cond} model, a 2B-parameter diffusion transformer (DiT)~\citep{peebles2023dit} trained on
+Bridge~\citep{walke2023bridgedata} trajectories to predict 12 future frames at $256{\times}320$ from the current frame
+and a chunk of 12 end-effector actions. The fine-tune adds two action-embedding MLPs (8 tensors), which we keep
+unchanged. Its training configuration initializes from iteration 10{,}000 of the \texttt{v1p1} text-to-world pre-training run
+(\nolinkurl{T2V_high_sigma_loss_reweighted}), which is released as \nolinkurl{base/pre-trained/308eb96c}. We use the EMA weights of that checkpoint, rounded to bf16, as
+$\theta_0$. The two other public base checkpoints (pre-trained \texttt{d20b7120} and post-trained \texttt{81edfebe})
+are siblings, not parents; Section~\ref{sec:spectrum} shows that all three are about equally far from $\theta_1$.
+
+\paragraph{Rollouts and metrics.}
+We follow the official action-conditioned inference script: autoregressive chunks of 12 actions, 35 sampling
+steps, no classifier-free guidance, empty prompt, and the chunk index as seed, so every model sees exactly the same
+noise. Episodes come from the IRASim~\citep{zhu2024irasim} Bridge test split (1{,}738 episodes, median 34 frames).
+We fix a random subset of 100 episodes (seed 0) and split it into 30 \emph{selection} episodes, on which we screen every edit, and 70 disjoint \emph{test} episodes, on which we re-evaluate the edits closest to $\theta_1$. Every episode is rolled out to its full length (2--4 chunks).
+We report PSNR, SSIM and LPIPS (AlexNet)~\citep{zhang2018lpips} against the recorded video for every predicted
+frame, averaged per episode, overall and by horizon (frames 1--12, 13--24, 25+). Later chunks are conditioned on the
+model's own last frame, so the 25+ bin measures compounding error. Uncertainty is a paired bootstrap over episodes
+(4{,}000 resamples) of the difference to $\theta_1$; differences whose 95\% interval excludes zero are marked.
+
+\paragraph{Compute.}
+All world-model runs share 80\,GB H100 PCIe GPUs with other users' jobs (about 18\,GB free per card).
+To fit, we skip loading the 7B text encoder: Bridge rollouts use the empty prompt, and we feed the official
+precomputed empty-prompt embedding shipped with the checkpoint, so outputs are unchanged. One configuration
+(edit + 30 rollouts + scoring) takes 11--14 minutes on one shared GPU, and 70 rollouts about 28 minutes. Spectral edits need one SVD per matrix of $\D$ (about five minutes for all 455 matrices on one GPU), which we compute once per rank rule and cache; applying a cached edit takes about 30 seconds.
+
+\paragraph{LLM probe.}
+To study the method where the update is small and well understood, we also edit OLMo-2-1B~\citep{olmo2}
+along its public SFT$\to$DPO step and score GSM8K~\citep{cobbe2021gsm8k} (1{,}319), MATH500~\citep{hendrycks2021math}
+and IFEval~\citep{zhou2023ifeval} with greedy vLLM decoding. This probe is in Appendix~\ref{app:llm}.

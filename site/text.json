@@ -1,0 +1,100 @@
+{
+ "meta": {
+  "title": "Training-Free Weight Edits Do Not Improve an Embodied World Model",
+  "title_short": "Weight edits of a robot world model",
+  "tldr": "We tried to improve the Cosmos-Predict2.5-2B robot world model without any training, by moving its weights along its own fine-tuning update (ExPO, WiSE-FT) or along spectral parts of that update (SpEx). No edit helped: every one is worse than or indistinguishable from the released model, also on held-out episodes. The reason is in the weights: the embodied update is 37% of the weight norm, and the released model is most sharply optimal exactly along the update's low-rank directions, which are the ones extrapolation amplifies.",
+  "repo": "https://github.com/Quinn-Ma/embodied-wm-weight-editing",
+  "site": "https://embodied-wm-weight-editing.pages.dev",
+  "date": "December 2026"
+ },
+ "copy": [
+  [
+   "paper/main.pdf",
+   "paper.pdf"
+  ],
+  [
+   "paper/figs/spectrum.png",
+   "spectrum.png"
+  ],
+  [
+   "paper/figs/dose.png",
+   "dose.png"
+  ],
+  [
+   "paper/figs/wm_alpha_curves.png",
+   "alpha.png"
+  ],
+  [
+   "results/wm/vids/cmp_643.mp4",
+   "cmp_643.mp4"
+  ],
+  [
+   "results/wm/vids/cmp_978.mp4",
+   "cmp_978.mp4"
+  ],
+  [
+   "results/wm/vids/cmp_191.mp4",
+   "cmp_191.mp4"
+  ]
+ ],
+ "tables": {
+  "screen": {
+   "grid": "wm_screen",
+   "tags": [
+    "ac_rerun",
+    "expo_a-0.1",
+    "expo_a-0.05",
+    "expo_a-0.02",
+    "expo_a0.02",
+    "expo_a0.05",
+    "expo_a0.1",
+    "expo_a0.25",
+    "head_r64_a0.05",
+    "head_r64_a0.1",
+    "head_r256_a0.1",
+    "head_gd_a0.1",
+    "tail_r64_a0.1",
+    "tail_r64_a-0.1",
+    "tail_r64_a-0.25",
+    "tail_r64_a-0.5",
+    "tail_r256_a-0.5",
+    "tail_gd_a-0.5",
+    "proj_r256",
+    "rand_a0.05",
+    "rand_a0.1"
+   ]
+  },
+  "modules": {
+   "grid": "wm_screen",
+   "tags": [
+    "expo_a0.1",
+    "expo_adaln_a0.1",
+    "expo_sattn_a0.1",
+    "expo_xattn_a0.1",
+    "expo_mlp_a0.1",
+    "expo_body_a0.1",
+    "expo_mlp_a0.25",
+    "expo_mlp_a0.5",
+    "expo_adaln_a0.3",
+    "expo_a-0.1",
+    "expo_adaln_a-0.1",
+    "expo_sattn_a-0.1",
+    "expo_xattn_a-0.1",
+    "expo_mlp_a-0.1",
+    "expo_adaln_a-0.3"
+   ]
+  },
+  "test": {
+   "grid": "wm_test",
+   "tags": [
+    "expo_a-0.02",
+    "expo_a0.02"
+   ]
+  }
+ },
+ "text": {
+  "__NCONF__": "30+",
+  "__MODTEXT__": "",
+  "__CONTROLS__": "<p class=\"note\">Random-direction and action-shuffle controls are still running; this page will be updated when they finish.</p>"
+ }
+}

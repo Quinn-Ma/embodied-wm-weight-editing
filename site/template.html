@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE_SHORT__</title>
+<meta name="description" content="__TLDR__">
+<meta property="og:title" content="__TITLE__">
+<meta property="og:description" content="__TLDR__">
+<meta property="og:image" content="assets/og.png">
+<meta name="citation_title" content="__TITLE__">
+<meta name="citation_author" content="Qinzhen Ma">
+<meta name="citation_publication_date" content="2026">
+<meta name="citation_pdf_url" content="assets/paper.pdf">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2300205B'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='Georgia'>Q</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.vids{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;margin:10px 0}
+.vids figure{margin:0}
+.vids video{width:100%;border-radius:6px;background:#000}
+.vids figcaption{font-size:.85rem;color:#555;margin-top:4px}
+table.res{border-collapse:collapse;width:100%;font-size:.88rem;margin:8px 0 4px}
+table.res th,table.res td{padding:5px 8px;border-bottom:1px solid #e3e6ea;text-align:center}
+table.res th:first-child,table.res td:first-child{text-align:left}
+table.res tr.base td{font-weight:600;background:#f5f7fa}
+.tablewrap{overflow-x:auto}
+.pos{color:#1b6e2e;font-weight:600}.neg{color:#b42318}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:12px 0}
+.kpi{border:1px solid #e3e6ea;border-radius:8px;padding:10px 12px}
+.kpi b{display:block;font-size:1.35rem;font-family:'Source Serif 4',Georgia,serif}
+.kpi span{font-size:.82rem;color:#555}
+.note{font-size:.85rem;color:#666}
+</style>
+</head>
+<body>
+<header class="hero">
+  <p class="venue">Draft &middot; __DATE__</p>
+  <h1>__TITLE__</h1>
+  <p class="authors"><span class="author">Qinzhen Ma</span></p>
+  <p class="affs"><span>Rice University</span></p>
+  <nav class="buttons"><a class="btn" href="assets/paper.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 2v6h6" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Paper (draft)</a><a class="btn" href="__REPO__" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-6 6 6 6M16 6l6 6-6 6" stroke="currentColor" stroke-width="2" fill="none"/></svg>Code</a><a class="btn" href="#bibtex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z M9 9h7M9 13h7M9 17h4" stroke="currentColor" stroke-width="1.8" fill="none"/></svg>BibTeX</a></nav>
+</header>
+<main>
+__BODY__
+  <section id="bibtex"><h2>BibTeX</h2><div class="bib"><button class="copy" type="button">Copy</button><pre><code>@misc{ma2026spex,
+  title  = {__TITLE__},
+  author = {Qinzhen Ma},
+  year   = {2026},
+  note   = {Draft},
+  url    = {__SITE__}
+}</code></pre></div></section>
+</main>
+<footer><p>&copy; 2026 <a href="https://quinn-ma.github.io/">Qinzhen Ma</a> &middot; Source on <a href="__REPO__">GitHub</a></p></footer>
+<script>
+document.querySelector('.copy').addEventListener('click', e => {
+  navigator.clipboard.writeText(document.querySelector('.bib code').innerText).then(() => {
+    e.target.textContent = 'Copied'; setTimeout(() => e.target.textContent = 'Copy', 1500);
+  });
+});
+</script>
+</body>
+</html>

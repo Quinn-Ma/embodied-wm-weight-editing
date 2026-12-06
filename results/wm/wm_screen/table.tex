@@ -1,0 +1,32 @@
+\begin{tabular}{lcccccc}
+\toprule
+Config & PSNR$\uparrow$ & SSIM$\uparrow$ & LPIPS$\downarrow$ & PSNR h1--12 & PSNR h13--24 & PSNR h25+ \\
+\midrule
+$\theta_1$ (action-cond) & 23.66 & 0.822 & 0.080 & 27.20 & 21.71 & 21.81 \\
+\midrule
+$\theta_1$ re-run (noise floor) & -0.00 & -0.000 & -0.000 & +0.00 & +0.01 & -0.01 \\
+WiSE-FT $\alpha{=}-0.1$ & \textit{-0.97} & \textit{-0.022} & \textit{+0.013} & \textit{-1.38} & \textit{-0.80} & \textit{-0.72} \\
+WiSE-FT $\alpha{=}-0.05$ & \textit{-0.31} & \textit{-0.007} & \textit{+0.004} & \textit{-0.51} & \textit{-0.28} & -0.04 \\
+WiSE-FT $\alpha{=}-0.02$ & -0.06 & \textit{-0.001} & +0.001 & \textit{-0.13} & -0.04 & +0.02 \\
+ExPO $\alpha{=}0.02$ & -0.07 & \textit{-0.001} & \textit{+0.001} & -0.01 & -0.03 & \textit{-0.17} \\
+ExPO $\alpha{=}0.05$ & \textit{-0.31} & \textit{-0.006} & \textit{+0.004} & -0.25 & -0.17 & \textit{-0.54} \\
+ExPO $\alpha{=}0.1$ & \textit{-0.99} & \textit{-0.021} & \textit{+0.012} & \textit{-1.12} & \textit{-0.66} & \textit{-1.29} \\
+ExPO $\alpha{=}0.25$ & \textit{-4.07} & \textit{-0.141} & \textit{+0.099} & \textit{-4.98} & \textit{-3.14} & \textit{-4.05} \\
+ExPO $\alpha{=}0.1$ [cross-attn] & -0.02 & -0.001 & +0.000 & -0.01 & -0.02 & -0.01 \\
+ExPO $\alpha{=}0.1$ [MLP] & -0.00 & \textit{-0.003} & \textit{+0.002} & +0.03 & +0.13 & -0.15 \\
+ExPO $\alpha{=}0.1$ [self-attn] & -0.14 & \textit{-0.004} & \textit{+0.003} & -0.01 & -0.12 & \textit{-0.33} \\
+ExPO $\alpha{=}0.1$ [adaLN] & \textit{-0.44} & \textit{-0.007} & \textit{+0.003} & \textit{-0.43} & \textit{-0.45} & \textit{-0.52} \\
+\textsc{head} $r{=}$256 $\alpha{=}0.1$ & \textit{-1.06} & \textit{-0.022} & \textit{+0.012} & \textit{-1.17} & \textit{-0.72} & \textit{-1.35} \\
+\textsc{head} $r{=}$64 $\alpha{=}0.05$ & \textit{-0.35} & \textit{-0.006} & \textit{+0.004} & \textit{-0.28} & \textit{-0.25} & \textit{-0.53} \\
+\textsc{head} $r{=}$64 $\alpha{=}0.1$ & \textit{-1.05} & \textit{-0.021} & \textit{+0.011} & \textit{-1.18} & \textit{-0.76} & \textit{-1.28} \\
+\textsc{head} $r{=}$64 $\alpha{=}0.2$ & \textit{-2.51} & \textit{-0.064} & \textit{+0.037} & \textit{-3.14} & \textit{-1.86} & \textit{-2.65} \\
+\textsc{head} $r{=}$\textsc{gd} $\alpha{=}0.1$ & \textit{-1.10} & \textit{-0.023} & \textit{+0.013} & \textit{-1.25} & \textit{-0.76} & \textit{-1.39} \\
+\textsc{tail} $r{=}$256 $\alpha{=}-0.5$ & \textit{-1.47} & \textit{-0.034} & \textit{+0.021} & \textit{-1.47} & \textit{-1.23} & \textit{-1.73} \\
+\textsc{tail} $r{=}$64 $\alpha{=}-0.5$ & \textit{-2.96} & \textit{-0.079} & \textit{+0.049} & \textit{-2.97} & \textit{-2.52} & \textit{-3.37} \\
+\textsc{tail} $r{=}$64 $\alpha{=}-0.25$ & \textit{-0.93} & \textit{-0.017} & \textit{+0.010} & \textit{-0.94} & \textit{-0.90} & \textit{-0.87} \\
+\textsc{tail} $r{=}$64 $\alpha{=}-0.1$ & \textit{-0.23} & \textit{-0.003} & \textit{+0.002} & \textit{-0.24} & \textit{-0.25} & -0.13 \\
+\textsc{tail} $r{=}$64 $\alpha{=}0.1$ & -0.03 & \textit{-0.002} & \textit{+0.002} & +0.00 & +0.08 & -0.15 \\
+\textsc{tail} $r{=}$\textsc{gd} $\alpha{=}-0.5$ & \textit{-2.19} & \textit{-0.058} & \textit{+0.039} & \textit{-2.29} & \textit{-1.87} & \textit{-2.44} \\
+\textsc{proj} $r{=}256$ & \textit{-2.35} & \textit{-0.098} & \textit{+0.072} & \textit{-2.67} & \textit{-1.80} & \textit{-2.47} \\
+\bottomrule
+\end{tabular}

@@ -1,0 +1,38 @@
+\section{LLM probe: OLMo-2-1B}
+\label{app:llm}
+
+\paragraph{Setup.}
+$\theta_0$ = \texttt{OLMo-2-0425-1B-SFT}, $\theta_1$ = \texttt{OLMo-2-0425-1B-DPO}~\citep{olmo2}. All 16 transformer
+blocks are edited (114 matrices analysed for the spectrum; embeddings and the LM head receive the same edit as other
+matrices). We decode greedily with vLLM: GSM8K test (1{,}319 problems, chain-of-thought prompt with a boxed answer,
+1{,}024 new tokens), MATH500 (2{,}048 tokens, scored with \texttt{math-verify}) and IFEval (541 prompts, 1{,}280 tokens,
+official strict/loose scorers). Differences to $\theta_1$ are paired bootstrap intervals over items (4{,}000
+resamples); bold/italic marks a 95\% interval above/below zero.
+
+\paragraph{The update is quantized.}
+Both public checkpoints are stored in bf16. In SFT$\to$DPO, 40.8\% of the update entries are exactly zero and
+30.7\% are exactly one bf16 ulp of $W_0$; those one-ulp entries carry 48.7\% of the update energy. In DPO$\to$RLVR
+(\texttt{OLMo-2-0425-1B-Instruct}) the numbers are 54.4\%, 24.5\% and 49.1\%. Independent rounding of the two
+checkpoints adds an unstructured error of per-entry variance about $\mathrm{ulp}^2/6$, which ExPO amplifies together
+with the signal, and any edit smaller than half an ulp vanishes when the edited model is stored in bf16. We therefore
+save edited LLMs in fp32 and run vLLM in fp32 (Table~\ref{tab:llm32}); a bf16 run is in Table~\ref{tab:llm16}.
+
+\paragraph{Results.}
+Extrapolating the whole update hurts every benchmark, and IFEval most (Table~\ref{tab:llm32}). Restricting the
+extrapolation to the rank-64 head reduces the damage on GSM8K but not on IFEval, while extrapolating the tail is
+harmless. Hence the behaviour change of DPO lives in a low-rank head, and the tail behaves like noise, but on this
+pair pushing further along the head is not an improvement. \draftnote{Update with the full A32 / B32 grids.}
+
+\begin{table}[h]
+\centering\small
+\caption{OLMo-2-1B SFT$\to$DPO, edited weights stored and run in fp32. Accuracy (\%) and difference to $\theta_1$.}
+\label{tab:llm32}
+\input{tables/llm_A32}
+\end{table}
+
+\begin{table}[h]
+\centering\small
+\caption{Same as Table~\ref{tab:llm32} with edited weights stored and run in bf16.}
+\label{tab:llm16}
+\input{tables/llm_A16}
+\end{table}

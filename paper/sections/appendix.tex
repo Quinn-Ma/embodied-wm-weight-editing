@@ -1,0 +1,39 @@
+\section{Implementation details}
+\label{app:impl}
+
+\paragraph{Which tensors are edited.}
+Every floating-point tensor that exists in both $\theta_0$ and $\theta_1$ with the same shape is edited (572 tensors
+in the Cosmos DiT, 400 of them matrices or reshaped convolution kernels). Tensors that exist only in $\theta_1$ (the
+two action-embedding MLPs, 8 tensors) are copied from $\theta_1$. Tensors with more than two dimensions are
+reshaped to $(d_\text{out}, \cdot)$ before the SVD. One-dimensional tensors receive $\alpha\D$ in every mode except
+\textsc{proj}, where they are taken from $\theta_1$.
+
+\paragraph{SVD and storage.}
+We compute $\D$ in fp32, take a full thin SVD on the GPU, and round the edited weights back to the dtype of
+$\theta_1$ (bf16). For the world model the update is large (Section~\ref{sec:spectrum}), so bf16 re-rounding of the
+edit is negligible; for the LLM probe it is not, and we also report fp32 inference (Appendix~\ref{app:llm}).
+
+\paragraph{Gavish--Donoho rank.}
+For an $m\times n$ matrix with $\beta=\min(m,n)/\max(m,n)$ and unknown noise level, the optimal hard
+threshold~\citep{gavish2014optimal} is $\tau=\omega(\beta)\,\mathrm{median}(\sigma_i)$ with
+$\omega(\beta)\approx 0.56\beta^3-0.95\beta^2+1.82\beta+1.43$. We keep at least one direction.
+
+\paragraph{bf16 noise edge.}
+For bf16 weights $w$ the spacing is $\mathrm{ulp}(w)=2^{\lfloor\log_2|w|\rfloor-7}$. If both checkpoints are
+rounded independently, the rounding error of $\D$ has per-entry variance about $\mathrm{ulp}^2/6$. We set
+$\bar\sigma^2$ to the mean of $\mathrm{ulp}(W_0)^2/6$ over the matrix and use the edge
+$\tau=\bar\sigma(\sqrt m+\sqrt n)$ of a pure-noise matrix.
+
+\paragraph{Parent checkpoint.}
+The released \texttt{base/pre-trained/308eb96c} checkpoint is a training checkpoint with both the online network
+(bf16) and the EMA network (fp32). Its experiment name and iteration match the \texttt{load\_path} of the released
+action-conditioned training configuration. Using the online instead of the EMA weights changes the relative update
+norm by less than $10^{-5}$.
+
+\paragraph{Text encoder.}
+Rollouts use the empty prompt and empty negative prompt. Instead of running the 7B Cosmos-Reason1 text encoder
+on the empty string, we load the embedding the checkpoint ships for exactly this purpose
+(\texttt{cr1\_empty\_string\_text\_embeddings.pt}). We also disable the EMA copy of the network at inference
+time. Both changes are environment-controlled patches (\texttt{world\_model/patch\_cosmos.py}).
+
+\input{sections/app_llm}

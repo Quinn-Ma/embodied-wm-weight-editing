@@ -1,0 +1,31 @@
+{
+ "name": "wm_screen",
+ "theta0": "$WM_WORK/wexp/parents/308eb96c_net_ema_bf16.pt",
+ "theta1": "ac",
+ "n_eps": 30,
+ "subset_tag": "bridge_sel30",
+ "cache_dir": "$WM_WORK/wexp/cache",
+ "configs": [
+  {
+   "tag": "expo_a0.02",
+   "mode": "expo",
+   "alpha": 0.02
+  },
+  {
+   "tag": "expo_a-0.02",
+   "mode": "expo",
+   "alpha": -0.02
+  },
+  {
+   "tag": "expo_a0.1",
+   "mode": "expo",
+   "alpha": 0.1
+  },
+  {
+   "tag": "head_gd_a0.1",
+   "mode": "head",
+   "alpha": 0.1,
+   "rank": "gd"
+  }
+ ]
+}

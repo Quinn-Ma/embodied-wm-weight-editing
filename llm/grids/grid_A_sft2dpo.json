@@ -1,0 +1,109 @@
+{
+ "name": "A_sft2dpo",
+ "configs": [
+  {
+   "tag": "theta1",
+   "theta0": "allenai/OLMo-2-0425-1B-SFT",
+   "theta1": "allenai/OLMo-2-0425-1B-DPO",
+   "mode": "none",
+   "alpha": 0,
+   "rank": "1"
+  },
+  {
+   "tag": "expo_a1",
+   "theta0": "allenai/OLMo-2-0425-1B-SFT",
+   "theta1": "allenai/OLMo-2-0425-1B-DPO",
+   "mode": "expo",
+   "alpha": 1.0,
+   "rank": "1"
+  },
+  {
+   "tag": "head_r64_a1",
+   "theta0": "allenai/OLMo-2-0425-1B-SFT",
+   "theta1": "allenai/OLMo-2-0425-1B-DPO",
+   "mode": "head",
+   "alpha": 1.0,
+   "rank": "64"
+  },
+  {
+   "tag": "tail_r64_a1",
+   "theta0": "allenai/OLMo-2-0425-1B-SFT",
+   "theta1": "allenai/OLMo-2-0425-1B-DPO",
+   "mode": "tail",
+   "alpha": 1.0,
+   "rank": "64"
+  },
+  {
+   "tag": "expo_a2",
+   "theta0": "allenai/OLMo-2-0425-1B-SFT",
+   "theta1": "allenai/OLMo-2-0425-1B-DPO",
+   "mode": "expo",
+   "alpha": 2.0,
+   "rank": "1"
+  },
+  {
+   "tag": "head_r64_a2",
+   "theta0": "allenai/OLMo-2-0425-1B-SFT",
+   "theta1": "allenai/OLMo-2-0425-1B-DPO",
+   "mode": "head",
+   "alpha": 2.0,
+   "rank": "64"
+  },
+  {
+   "tag": "tail_r64_a2",
+   "theta0": "allenai/OLMo-2-0425-1B-SFT",
+   "theta1": "allenai/OLMo-2-0425-1B-DPO",
+   "mode": "tail",
+   "alpha": 2.0,
+   "rank": "64"
+  },
+  {
+   "tag": "head_r16_a2",
+   "theta0": "allenai/OLMo-2-0425-1B-SFT",
+   "theta1": "allenai/OLMo-2-0425-1B-DPO",
+   "mode": "head",
+   "alpha": 2.0,
+   "rank": "16"
+  },
+  {
+   "tag": "head_r64_a4",
+   "theta0": "allenai/OLMo-2-0425-1B-SFT",
+   "theta1": "allenai/OLMo-2-0425-1B-DPO",
+   "mode": "head",
+   "alpha": 4.0,
+   "rank": "64"
+  },
+  {
+   "tag": "head_r16_a4",
+   "theta0": "allenai/OLMo-2-0425-1B-SFT",
+   "theta1": "allenai/OLMo-2-0425-1B-DPO",
+   "mode": "head",
+   "alpha": 4.0,
+   "rank": "16"
+  },
+  {
+   "tag": "expo_a0.5",
+   "theta0": "allenai/OLMo-2-0425-1B-SFT",
+   "theta1": "allenai/OLMo-2-0425-1B-DPO",
+   "mode": "expo",
+   "alpha": 0.5,
+   "rank": "1"
+  },
+  {
+   "tag": "head_r16_a1",
+   "theta0": "allenai/OLMo-2-0425-1B-SFT",
+   "theta1": "allenai/OLMo-2-0425-1B-DPO",
+   "mode": "head",
+   "alpha": 1.0,
+   "rank": "16"
+  },
+  {
+   "tag": "theta0_sft",
+   "theta0": "allenai/OLMo-2-0425-1B-SFT",
+   "theta1": "allenai/OLMo-2-0425-1B-SFT",
+   "mode": "none",
+   "alpha": 0,
+   "rank": "1"
+  }
+ ]
+}

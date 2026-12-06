@@ -1,0 +1,15 @@
+{
+ "theta0": "$WM_WORK/wexp/parents/308eb96c_net_ema_bf16.pt",
+ "theta1": "ac",
+ "n_eps": 30,
+ "cache_dir": "$WM_WORK/wexp/cache",
+ "name": "wm_shuf",
+ "subset_tag": "bridge_sel30_shuf",
+ "configs": [
+  {
+   "tag": "expo_a0.05",
+   "mode": "expo",
+   "alpha": 0.05
+  }
+ ]
+}

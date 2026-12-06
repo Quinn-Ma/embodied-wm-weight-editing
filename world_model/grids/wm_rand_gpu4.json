@@ -1,0 +1,20 @@
+{
+ "theta0": "$WM_WORK/wexp/parents/308eb96c_net_ema_bf16.pt",
+ "theta1": "ac",
+ "n_eps": 30,
+ "cache_dir": "$WM_WORK/wexp/cache",
+ "name": "wm_screen",
+ "subset_tag": "bridge_sel30",
+ "configs": [
+  {
+   "tag": "rand_a0.05",
+   "mode": "rand",
+   "alpha": 0.05
+  },
+  {
+   "tag": "rand_a0.1",
+   "mode": "rand",
+   "alpha": 0.1
+  }
+ ]
+}

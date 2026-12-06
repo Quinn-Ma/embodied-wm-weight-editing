@@ -1,0 +1,37 @@
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+We set out to improve an embodied world model by editing its weights along the update that made it embodied, and
+found no edit that does. The released fine-tune is a local optimum along its own update, in both directions, and
+the closest edits are at best indistinguishable from it on held-out episodes. The result is narrow (one model pair,
+one dataset, pixel metrics), but the mechanism behind it is not specific to Cosmos: the directions that training-free
+extrapolation amplifies, the dominant singular directions of the update and the nearly rank-one conditioning
+pathway, are exactly the directions in which the fine-tune is most sharply optimal. Where the update is high-rank
+(the MLPs), the loss is flat to first order, but flat is not better.
+
+\paragraph{When could a training-free edit help?}
+ExPO's justification is that alignment training stops early along a direction in which the loss is still
+decreasing~\citep{zheng2025expo}. That predicts an asymmetric curve with its optimum at $\alpha>0$. We see a curve
+that is nearly symmetric around $\alpha=0$, i.e.\ the embodied fine-tune ran to convergence along its own update.
+Training-free extrapolation is therefore more likely to help when the fine-tune was short or strongly regularized
+(as in preference optimization), and the curvature table (Table~\ref{tab:curv}) is a cheap way to check this:
+thirty rollouts per direction suffice to see whether the curve is symmetric.
+
+\paragraph{Why LLM recipes do not transfer directly.}
+Training-free extrapolation was developed for alignment updates that are small, close to linear in their effect, and
+dominated by a few directions on top of storage noise. The embodied fine-tune we study is none of these: it rewrote
+the token-mixing layers of a video model by more than half of their norm. A single scalar step along such an update
+is a large move in weight space, and nothing guarantees that the loss is close to linear along it. The anatomy in
+Section~\ref{sec:spectrum} is cheap to compute and, in our experiments, a good guide to which edits are safe.
+
+\paragraph{Limitations.}
+(i) One model pair. Cosmos-Predict2.5-2B is the smallest public video foundation model with a released embodied
+fine-tune; other pairs (the multi-view AgiBot fine-tune, Cosmos Policy) exist but need their own data and
+simulators, and we did not run them. (ii) One dataset and pixel metrics. We measure PSNR, SSIM and LPIPS against
+recorded Bridge videos on 100 episodes; we did not compute FVD, did not test action-following separately (e.g., by
+re-estimating actions from the predicted video), and did not test downstream use such as policy evaluation.
+(iii) Sampling noise. Every model sees the same diffusion noise per chunk, which makes paired differences precise,
+but a single seed per episode cannot separate an edit's effect from its interaction with that seed.
+(iv) Selection. We choose the step size and rank on 30 episodes and report the chosen configurations on 70
+disjoint ones; the screening grid is small, and a finer search could find better or more fragile edits.
+(v) Compute. All runs share GPUs with other jobs, which slowed them but does not affect the outputs.

@@ -1,0 +1,22 @@
+{
+ "name": "wm_screen",
+ "theta0": "$WM_WORK/wexp/parents/308eb96c_net_ema_bf16.pt",
+ "theta1": "ac",
+ "n_eps": 30,
+ "subset_tag": "bridge_sel30",
+ "cache_dir": "$WM_WORK/wexp/cache",
+ "configs": [
+  {
+   "tag": "expo_mlp_a0.1",
+   "mode": "expo",
+   "alpha": 0.1,
+   "only": ".mlp.layer"
+  },
+  {
+   "tag": "expo_mlp_a-0.1",
+   "mode": "expo",
+   "alpha": -0.1,
+   "only": ".mlp.layer"
+  }
+ ]
+}

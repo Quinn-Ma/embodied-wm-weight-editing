@@ -1,0 +1,57 @@
+\section{Anatomy of the Embodied Update}
+\label{sec:spectrum}
+
+Before editing anything we measure what the fine-tune changed. Table~\ref{tab:anatomy} and
+Figure~\ref{fig:spectrum} compare the world-model update with the two public OLMo-2-1B alignment updates.
+
+\begin{table}[t]
+\centering\small
+\caption{The update $\D=\theta_1-\theta_0$. Relative norm $\|\D\|/\|\theta_1\|$ (global, and median over matrices),
+fraction of entries of $\D$ that are exactly zero or exactly one bf16 ulp of $W_0$ (with the share of $\|\D\|^2$
+they carry), and median fraction of $\|\D\|^2$ in the top-$k$ singular directions. World model: the first 400 of the 455
+shared weight matrices of the 28-block DiT (input embedders and blocks 0--24); the global norm uses all tensors.}
+\label{tab:anatomy}
+\begin{tabular}{lccccccc}
+\toprule
+& \multicolumn{2}{c}{$\|\D\|/\|\theta_1\|$} & \multicolumn{2}{c}{bf16 entries of $\D$} & \multicolumn{3}{c}{energy in top-$k$} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-8}
+Update & global & median & $=0$ & $=\pm1$ ulp (energy) & $k{=}1$ & $k{=}16$ & $k{=}64$ \\
+\midrule
+WM: parent $\to$ action-cond & 0.373 & 0.399 & 1.7\% & 1.8\% (0.0\%) & 0.15 & 0.60 & 0.78 \\
+\quad self-attention (100) & -- & 0.651 & & & 0.02 & 0.12 & 0.29 \\
+\quad cross-attention (100) & -- & 0.301 & & & 0.15 & 0.53 & 0.69 \\
+\quad MLP (50) & -- & 0.709 & & & 0.01 & 0.07 & 0.17 \\
+\quad adaLN modulation (147) & -- & 0.290 & & & 0.64 & 0.98 & 1.00 \\
+\midrule
+LLM: SFT $\to$ DPO & -- & 0.0041 & 40.8\% & 30.7\% (48.7\%) & 0.05 & 0.20 & 0.36 \\
+LLM: DPO $\to$ RLVR & -- & 0.0027 & 54.4\% & 24.5\% (49.1\%) & 0.04 & 0.19 & 0.34 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/spectrum.pdf}
+\caption{Left: fraction of the update's energy in its top-$k$ singular directions, per weight matrix (median and
+interquartile range over the world model's 400 matrices; dashed: median per kind of matrix; dots: OLMo-2-1B).
+Right: relative size of the update per matrix.}
+\label{fig:spectrum}
+\end{figure}
+
+\paragraph{The embodied fine-tune is not a small perturbation.}
+Alignment updates of a 1B LLM change each matrix by 0.3--0.4\% of its norm, and about half of their energy is
+single-ulp bf16 flips. The world-model update is two orders of magnitude larger: 37\% of the weight norm overall,
+and 65\% and 71\% (median) in the self-attention and MLP matrices. Quantization is irrelevant here: 93\% of the
+update entries exceed four ulps and carry essentially all of its energy. The three public base checkpoints are all
+37--38\% away from $\theta_1$, so this is not an artifact of picking the wrong parent.
+
+\paragraph{Conditioning pathways change in a few directions, token mixing changes everywhere.}
+The update splits cleanly by function. The adaLN modulation layers, which map the diffusion time step to
+per-channel scales and shifts, change by 29\% of their norm but almost entirely in one direction: the top singular
+vector carries 64\% of the update energy and 16 directions carry 98\%. Cross-attention to the (here constant) text
+embedding is intermediate. Self-attention over space-time tokens and the MLPs change by more than half of their
+norm, in directions that are as spread out as the tiny LLM updates (16 directions carry 7--12\%). Read as a
+description of what the fine-tune learned, the model re-tuned how strongly each channel is used at each noise
+level with a near rank-one change, and rewrote its spatio-temporal processing with a high-rank one.
+This anatomy predicts which edits can be safe: a scalar step along a large, high-rank update is a large move in
+weight space, while the conditioning pathways admit low-rank edits.

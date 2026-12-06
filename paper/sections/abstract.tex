@@ -1,0 +1,18 @@
+\begin{abstract}
+Embodied world models are increasingly obtained by fine-tuning a video foundation model on robot trajectories, and
+both checkpoints are often public. For language models, such a pair can be turned into a better model without
+training, by extrapolating past the fine-tune (ExPO) or interpolating back toward the parent (WiSE-FT). We ask
+whether this works for an embodied world model, and add spectral extrapolation (SpEx), which moves only along the
+dominant singular directions of each matrix's update, or only along the rest, with ranks fixed or chosen without
+data. On Cosmos-Predict2.5-2B and its Bridge action-conditioned fine-tune, measured by the fidelity of full
+autoregressive rollouts, the answer is no. Of \NEDITS{} edits screened on 30 episodes, none is better than the
+released model; the two closest are no better on 70 held-out episodes, where extrapolation is significantly worse
+and interpolation is indistinguishable. The weights explain why. The embodied update is 37\% of the weight norm,
+two orders of magnitude larger than LLM alignment updates; it rewrote self-attention and MLPs with high-rank changes
+and re-tuned the timestep (adaLN) modulation with an almost rank-one change. The fine-tune is a local optimum along
+its own update, and the sharpness of that optimum follows the update's rank: per unit of squared edit size, a step
+along the adaLN update costs about 14 times more than a step along the whole update, a step along the top-64
+singular directions two to four times more, and a step along the high-rank MLP update nothing measurable.
+\RANDSENTENCE{} We release code, grids, per-episode scores and a short anatomy recipe that predicts which edits
+are safe.
+\end{abstract}
