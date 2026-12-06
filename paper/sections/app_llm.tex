@@ -20,10 +20,14 @@ save edited LLMs in fp32 and run vLLM in fp32 (Table~\ref{tab:llm32}); a bf16 ru
 \paragraph{Results.}
 Extrapolating the whole update hurts every benchmark, and IFEval most (Table~\ref{tab:llm32}). Restricting the
 extrapolation to the rank-64 head reduces the damage on GSM8K but not on IFEval, while extrapolating the tail is
-harmless. Even the smallest step, ExPO with $\alpha=0.5$, lowers IFEval significantly ($-3.5$ and $-2.5$
-points) and leaves GSM8K and MATH500 unchanged. Hence the behaviour change of DPO lives in a low-rank head, and the
-tail behaves like noise, but on this pair pushing further along the head is not an improvement either.
-\LLMSTATUS{}
+harmless. Even the smallest step, ExPO with $\alpha=0.5$, lowers IFEval prompt-level strict accuracy
+significantly ($-3.5$ points; instruction-level loose $-2.5$, interval touching zero) and leaves GSM8K and MATH500
+unchanged. The data-free ranks do not change the picture: the \textsc{gd} and \textsc{mp} heads at $\alpha=2$
+($-15.0$ and $-15.9$ points on average) behave like the rank-64 head ($-13.5$), and the rank-16 head is the mildest
+head edit ($-3.4$ at $\alpha=1$) but still worse than $\theta_1$. Going back to the SFT parent costs 16 IFEval
+points and 5 GSM8K points, so DPO did improve the model; it is extrapolating further along its update that does
+not. Hence the behaviour change of DPO lives in a low-rank head, and the tail behaves like noise, but on this pair
+pushing further along the head is not an improvement either. \LLMSTATUS{}
 
 \begin{table}[h]
 \centering\small

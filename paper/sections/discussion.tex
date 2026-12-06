@@ -8,7 +8,9 @@ episodes. The mechanism is not specific to Cosmos: the directions that training-
 dominant singular directions of the update and the nearly rank-one conditioning pathway, are exactly the directions
 in which the fine-tune is most sharply optimal, while random directions of the same size are almost free.
 Splitting the step by module exposes curves that lean in opposite directions, and a two-number step fitted to them
-does raise held-out PSNR, by less than a tenth of a dB, while making the rollouts slightly smoother.
+does raise held-out PSNR, by less than a tenth of a dB, while making the rollouts slightly smoother. That gain is
+about as large as what the same amount of blur buys and as the change of $\theta_1$'s own score when only the
+diffusion seeds change, which is why we do not call it an improvement of the world model.
 
 \paragraph{When could a training-free edit help?}
 ExPO's justification is that alignment training stops early along a direction in which the loss is still
@@ -41,12 +43,15 @@ fine-tune; other pairs (the multi-view AgiBot fine-tune, Cosmos Policy) exist bu
 simulators, and we did not run them. (ii) One dataset and pixel metrics. We measure PSNR, SSIM and LPIPS against
 recorded Bridge videos on 300 episodes and check action following only with the shuffle control; we did not
 compute FVD, re-estimate actions from the predicted video, or test downstream use such as policy evaluation.
-(iii) Sampling noise. Every model sees the same diffusion noise per chunk, which makes paired differences precise,
-but a single seed per episode cannot separate an edit's effect from its interaction with that seed.
+(iii) Sampling noise. The official script gives chunk $i$ of every episode the seed $i$, so all screening and
+test runs share one seed set. We repeated only $\theta_1$ and the per-module step with two more seed sets on the 70
+test episodes and one more on the 200; the step's gain ranged from 0.03 to 0.09\,dB across these, and $\theta_1$'s
+own score moved by up to 0.16\,dB. All other edits were evaluated under one seed set, and more seed sets would be
+needed to pin down how much any of these small effects depends on the noise.
 (iv) Selection. We choose steps on 30 episodes; the held-out sets guard against selection bias for the edits we
 tested, but the screening grid is small, and a finer search could find better or more fragile edits. Seven edits
 were tested on the 70 test episodes; the per-module step's interval there and on the 200 further episodes stays
-above zero.
+above zero when averaged over seed sets, but not under every seed set.
 (v) Sharpness measure. Mean gradient magnitude is a crude proxy for detail; a perceptual or frequency-resolved
 analysis could attribute the PSNR gain more precisely.
 (vi) Compute. All runs share GPUs with other jobs, which slowed them but does not affect the outputs.

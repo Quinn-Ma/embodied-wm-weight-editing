@@ -13,8 +13,10 @@ per unit of squared edit size, extrapolating the nearly rank-one adaLN update is
 along the whole update, its top-64 singular directions two to four times sharper, and the high-rank MLP update ten
 times flatter. Per module, the curves are one-sided and lean in opposite directions. A two-number per-module step
 fitted on 30 episodes (adaLN toward the parent, MLPs away from it) raises PSNR on 70 and on 200 held-out episodes by
-0.075 and 0.091\,dB, with unchanged SSIM and LPIPS but 3\% smoother frames; blurring the fine-tune's output to the
-same sharpness gains half as much. Weight extrapolation therefore does not improve this world model, and the one
-edit that does trades a little sharpness for pixel fidelity. We release code, grids, per-episode scores and the
-anatomy recipe.
+0.061 and 0.085\,dB when averaged over several diffusion seed sets, with slightly worse LPIPS, and holds in four of
+five episode-set and seed-set combinations. But changing only the seed set moves the released model's own PSNR by
+up to 0.16\,dB, the edit makes every rollout 3\% smoother under every seed set, and blurring the fine-tune's output
+to the same sharpness buys a PSNR gain of the same size. Weight extrapolation therefore does not improve this world
+model, and the one edit that raises PSNR trades a little sharpness for pixel fidelity. We release code, grids,
+per-episode scores and the anatomy recipe.
 \end{abstract}

@@ -1,0 +1,23 @@
+{
+ "theta0": "$WM_WORK/wexp/parents/308eb96c_net_ema_bf16.pt",
+ "theta1": "ac",
+ "cache_dir": "$WM_WORK/wexp/cache",
+ "name": "wm_seed2_t2b",
+ "n_eps": 50,
+ "subset_tag": "bridge_t2b",
+ "env": {
+  "WM_SEED_OFFSET": 1000
+ },
+ "configs": [
+  {
+   "tag": "ac",
+   "mode": "none"
+  },
+  {
+   "tag": "pm_adaln-0.05_mlp0.05",
+   "mode": "expo",
+   "alpha": 0,
+   "alpha_map": "adaln_modulation:-0.05,.mlp.layer:0.05"
+  }
+ ]
+}

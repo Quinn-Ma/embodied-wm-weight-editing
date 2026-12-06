@@ -2,7 +2,9 @@
 skip loading the 7B Cosmos-Reason1 text encoder and use the official precomputed empty-prompt embedding
 (robot/action-cond/cr1_empty_string_text_embeddings.pt) for the empty prompt and the empty negative prompt.
 Prompts are empty for Bridge action-conditioned rollouts (and guidance is 0), so outputs are unchanged.
-Controlled by env WM_EXP_OPTS / WM_EMPTY_EMB; without them the code behaves as upstream."""
+Also adds WM_SEED_OFFSET, which shifts the per-chunk diffusion seed (upstream: seed = chunk index) for a
+second-seed check. Controlled by env WM_EXP_OPTS / WM_EMPTY_EMB / WM_SEED_OFFSET; without them the code behaves
+as upstream."""
 import sys
 
 repo = sys.argv[1]
@@ -14,6 +16,12 @@ if "WM_EXP_OPTS" not in s:
                   "        config_file=setup_args.config_file,\n"
                   "        experiment_opts=(os.environ.get(\"WM_EXP_OPTS\", \"\").split() or None),\n    )", 1)
     assert "WM_EXP_OPTS" in s
+    open(p1, "w").write(s)
+# second-seed check: upstream seeds chunk i with seed=i; WM_SEED_OFFSET (default 0 = upstream) shifts it
+s = open(p1).read()
+if "WM_SEED_OFFSET" not in s:
+    assert s.count("                seed=i,\n") == 1
+    s = s.replace("                seed=i,\n", "                seed=i + int(os.environ.get(\"WM_SEED_OFFSET\", \"0\")),\n")
     open(p1, "w").write(s)
 
 p2 = f"{repo}/cosmos_predict2/_src/predict2/inference/video2world.py"

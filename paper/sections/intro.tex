@@ -20,7 +20,7 @@ extrapolation} (SpEx), which applies the step only to the top singular direction
 to the rest), with a rank that is fixed or chosen per matrix without data; we also restrict every edit to one kind
 of matrix and compare against random directions of the same size. We measure the fidelity of full autoregressive
 rollouts on Bridge test episodes over three horizons, choose edits on 30 episodes and test them on 70 and then 200
-others, and check that the metric measures action following and not just blur.
+others and under other diffusion noise, and check that the metric measures action following and not just blur.
 
 \paragraph{Findings.}
 \begin{itemize}
@@ -38,11 +38,14 @@ still (Sections~\ref{sec:spex} and~\ref{sec:modules}). ExPO and SpEx-\textsc{hea
 directions.
 \item \textbf{Per module, the curves are one-sided.} Interpolating the adaLN layers toward the parent is nearly free
 while extrapolating them is costly, and self-attention and the MLPs lean the other way. A per-module step fitted to
-these curves on 30 episodes raises held-out PSNR by 0.075\,dB (70 episodes) and 0.091\,dB (200 episodes), with
-unchanged SSIM and LPIPS (Sections~\ref{sec:pm} and~\ref{sec:test}).
-\item \textbf{That gain is partly smoothing.} The edited rollouts are 3\% less sharp; blurring $\theta_1$'s output
-to the same sharpness gains half as much PSNR, at a higher LPIPS cost (Section~\ref{sec:blur}). Shuffling the actions
-costs $\theta_1$ 6.2\,dB, so the metric does measure action following (Section~\ref{sec:shuf}).
+these curves on 30 episodes raises held-out PSNR by 0.061\,dB (70 episodes) and 0.085\,dB (200 episodes),
+averaged over two to three diffusion seed sets, with slightly worse LPIPS; it is significant in four of five
+episode-set and seed-set combinations (Sections~\ref{sec:pm}--\ref{sec:seed}). Changing only the seed set moves
+$\theta_1$ itself by up to 0.16\,dB.
+\item \textbf{That gain is of the size smoothing buys.} The edited rollouts are 3\% less sharp under every seed set;
+blurring $\theta_1$'s output to the same sharpness gains between half as much and more PSNR, depending on the seed
+set (Section~\ref{sec:blur}). Shuffling the actions costs $\theta_1$ 6.2\,dB, so the metric does measure action
+following (Section~\ref{sec:shuf}).
 \item \textbf{LLM contrast.} On OLMo-2-1B, whose update is tiny and half bf16 rounding noise, extrapolating the full
 update or its head also hurts reasoning and instruction following, and the tail is inert (Appendix~\ref{app:llm}).
 \end{itemize}

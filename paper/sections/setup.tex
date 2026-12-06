@@ -15,7 +15,7 @@ are siblings, not parents; Section~\ref{sec:spectrum} shows that all three are a
 \paragraph{Rollouts and metrics.}
 We follow the official action-conditioned inference script: autoregressive chunks of 12 actions, 35 sampling
 steps, no classifier-free guidance, empty prompt, and the chunk index as seed, so every model sees exactly the same
-noise. Episodes come from the IRASim~\citep{zhu2024irasim} Bridge test split (1{,}738 episodes, median 34 frames).
+noise (Section~\ref{sec:seed} repeats the key comparison with other seed sets). Episodes come from the IRASim~\citep{zhu2024irasim} Bridge test split (1{,}738 episodes, median 34 frames).
 We fix a random subset of 100 episodes (seed 0) and split it into 30 \emph{selection} episodes, on which we screen every edit, and 70 disjoint \emph{test} episodes, on which we re-evaluate the edits closest to $\theta_1$. Every episode is rolled out to its full length (2--4 chunks).
 We report PSNR, SSIM and LPIPS (AlexNet)~\citep{zhang2018lpips} against the recorded video for every predicted
 frame, averaged per episode, overall and by horizon (frames 1--12, 13--24, 25+). Later chunks are conditioned on the

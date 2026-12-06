@@ -148,9 +148,9 @@ indistinguishable from $\theta_1$ in PSNR (all within $\pm0.02$\,dB) and slightl
 per-module steps do survive. Moving the adaLN layers toward the parent ($\alpha=-0.05$) gains $0.05$\,dB on the 70
 test episodes and \TWOADA{} on the 200; the MLP step gains $0.02$\,dB (not significant) and $0.04$\,dB; both
 together gain $0.075$\,dB ($[0.045, 0.106]$) and $0.091$\,dB ($[0.055, 0.132]$), with the gain in the second and
-third chunk. SSIM and LPIPS do not change significantly overall, but LPIPS on frames 25+ is slightly worse
-($+0.002$ on the 200 episodes). This is the only edit in our study that raises held-out PSNR, and the gain is
-small, 0.4\% of the PSNR.
+third chunk. SSIM does not change significantly; LPIPS is slightly worse on the 70 episodes ($+0.0006$) and on frames
+25+ of the 200 ($+0.002$). This is the only edit in our study that raises held-out PSNR, and the gain is small,
+0.4\% of the PSNR. Both test sets, however, were rolled out with the same diffusion noise, which we check next.
 
 \begin{table}[t]
 \centering\scriptsize
@@ -169,6 +169,36 @@ four parts of 50 and pooled. Same format as Table~\ref{tab:screen}.}
 \input{tables/wm_test2}
 \end{table}
 
+\subsection{Does the gain survive other diffusion noise?}
+\label{sec:seed}
+
+The official rollout script seeds the $i$-th chunk of every episode with seed $i$, so every run in this study, on
+every episode set, uses the same four noise draws per episode. Pairing on noise makes edit-versus-$\theta_1$
+differences precise, but a bootstrap over episodes is conditional on that one seed set, and the 200-episode test
+replicates the episode sample, not the noise. We therefore offset the chunk seeds (by 1000 and 2000) and rolled out
+$\theta_1$ and the per-module step again: on the 70 test episodes with two new seed sets and on the 200 second-test
+episodes with one (Table~\ref{tab:seed}).
+
+Changing only the seed set moves $\theta_1$'s own PSNR on the 70 test episodes by $+0.155$\,dB ($[0.011, 0.308]$)
+for seed set 2 and $+0.020$\,dB for seed set 3, more than the edit's effect, so a single seed set is not a neutral
+baseline. The per-module step gains $+0.075$, $+0.031$ (not significant) and $+0.076$\,dB on the 70 episodes under
+the three seed sets, and $+0.091$ and $+0.078$\,dB on the 200 episodes under two. Averaged over seed sets per
+episode, the gain is $+0.061$\,dB ($[0.028, 0.093]$) on the 70 and $+0.085$\,dB ($[0.057, 0.114]$) on the 200
+episodes, with slightly worse LPIPS ($+0.0007$ and $+0.0006$, both significant) and SSIM ($-0.0005$ and $-0.0004$).
+The gain thus holds in four of five episode-set and seed-set combinations, but it is of the same size as the
+seed-to-seed change of $\theta_1$ itself, and three seed sets cannot tell how much it varies with the noise.
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{3pt}
+\caption{Per-module step (adaLN $\alpha=-0.05$, MLP $\alpha=+0.05$) minus $\theta_1$ under different diffusion seed
+sets (chunk $i$ seeded with $i$, $1000+i$, $2000+i$), with 95\% paired bootstrap intervals over episodes. ``Mean over
+seed sets'' averages each episode's difference over the seed sets before bootstrapping. The ``$\theta_1$ alone'' rows
+compare $\theta_1$ with itself under another seed set. $^*$: interval excludes zero.}
+\label{tab:seed}
+\resizebox{\linewidth}{!}{\input{tables/seed}}
+\end{table}
+
 \subsection{Is the per-module step a better world model?}
 \label{sec:blur}
 
@@ -179,10 +209,14 @@ blurring of $\theta_1$'s own output (Table~\ref{tab:sharp}, Figure~\ref{fig:blur
 than the recorded video. The per-module step makes them another 3.1\% less sharp, and across all held-out edits
 the PSNR change runs opposite to the sharpness change (ExPO $\alpha=0.02$: $+0.8\%$ sharper, $-0.09$\,dB).
 Blurring $\theta_1$'s output to the same sharpness ($\sigma=0.37$\,px) gains $0.048$\,dB and costs
-$0.0018$ LPIPS; the per-module step gains $0.091$\,dB at no significant LPIPS cost. About half of its gain is thus
-what smoothing alone buys, and the rest is not explained by blur. We read this as a small trade of sharpness for
-pixel fidelity that is more efficient than post-hoc blurring, not as a clearly better world model: none of our
-metrics measures whether the smoother rollouts are more useful for policy evaluation or planning.
+$0.0018$ LPIPS; the per-module step gains $0.091$\,dB at no significant LPIPS cost, so under this seed set about
+half of its gain is what smoothing alone buys. The comparison does not hold across noise, though. Under seed set 2
+on the 70 test episodes (Section~\ref{sec:seed}), the same blur gains $0.043$\,dB, improves SSIM ($+0.0006$) and
+costs $0.0018$ LPIPS, while the edit gains $0.031$\,dB, lowers SSIM ($-0.0008$) and costs $0.0011$ LPIPS. What does hold is the smoothing: under each of the
+three seed sets the edit makes the rollouts 3.1--3.2\% less sharp, in every one of the 70 episodes. We therefore
+read the per-module step as a small trade of sharpness for pixel fidelity whose PSNR gain is of the size that
+smoothing alone buys, not as a better world model; none of our metrics measures whether smoother rollouts are more
+useful for policy evaluation or planning.
 
 \begin{table}[t]
 \centering\scriptsize
@@ -201,7 +235,8 @@ line blur $\theta_1$'s rollouts after the fact.}
 relative to $\theta_1$, on the 200 second-test episodes (filled markers, solid curve) and the 70 test episodes
 (open markers, dotted curve). Curves: Gaussian blur of $\theta_1$'s own rollouts, $\sigma$ from 0 to 0.5\,px.
 Error bars: 95\% paired bootstrap intervals. Edits that smooth the rollouts gain PSNR, the one that sharpens them
-(ExPO $+0.02$) loses it; the per-module step lies above the blur curve in PSNR and below it in LPIPS.}
+(ExPO $+0.02$) loses it; under this seed set the per-module step lies above the blur curve in PSNR and below it
+in LPIPS (under seed set 2 it does not, Section~\ref{sec:blur}).}
 \label{fig:blur}
 \end{figure}
 

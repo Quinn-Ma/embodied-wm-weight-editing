@@ -54,6 +54,7 @@ def sh(cmd, log, cwd=None):
 
 def main():
     g = json.load(open(sys.argv[1]))
+    ENV.update({k: str(v) for k, v in g.get("env", {}).items()})  # e.g. {"WM_SEED_OFFSET": 1000}
     n = g.get("n_eps", 50)
     root = make_subset(n, g.get("subset_seed", 0), g.get("subset_tag"), g.get("subset_exclude"))
     if len(sys.argv) > 2 and sys.argv[2] == "--subset_only":
