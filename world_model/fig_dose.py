@@ -15,6 +15,9 @@ T1 = math.sqrt(N["all"]["theta1"])
 
 
 def size(r):
+    if r.get("alpha_map"):
+        tot = sum(float(x.rsplit(":", 1)[1]) ** 2 * N[G[x.rsplit(":", 1)[0]]]["delta"] for x in r["alpha_map"].split(","))
+        return math.sqrt(tot) / T1
     m, a = r["mode"], abs(r.get("alpha", 0) or 0)
     gs = [G[o] for o in r.get("only", "").split(",") if o] or ["all"]
     n = {k: sum(N[g].get(k, 0) for g in gs) for k in N["all"]}
@@ -32,7 +35,7 @@ def size(r):
 
 def fam(r):
     m = r["mode"]
-    if r.get("only"):
+    if r.get("only") or r.get("alpha_map"):
         return "one module (ExPO/WiSE-FT)"
     if m == "expo":
         return "ExPO / WiSE-FT"

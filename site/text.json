@@ -1,8 +1,8 @@
 {
  "meta": {
-  "title": "Training-Free Weight Edits Do Not Improve an Embodied World Model",
+  "title": "Weight Extrapolation Does Not Improve an Embodied World Model",
   "title_short": "Weight edits of a robot world model",
-  "tldr": "We tried to improve the Cosmos-Predict2.5-2B robot world model without any training, by moving its weights along its own fine-tuning update (ExPO, WiSE-FT) or along spectral parts of that update (SpEx). No edit helped: every one is worse than or indistinguishable from the released model, also on held-out episodes. The reason is in the weights: the embodied update is 37% of the weight norm, and the released model is most sharply optimal exactly along the update's low-rank directions, which are the ones extrapolation amplifies.",
+  "tldr": "We tried to improve the Cosmos-Predict2.5-2B robot world model without any training, by moving its weights along its own fine-tuning update (ExPO, WiSE-FT) or along spectral parts of that update (SpEx). No step along the whole update helps: every one is worse than or indistinguishable from the released model, also on held-out episodes. The reason is in the weights: the embodied update is 37% of the weight norm, and the released model is most sharply optimal exactly along the update's low-rank directions, which are the ones extrapolation amplifies. Split by module, the quality curves lean in opposite directions; a two-number per-module step (adaLN 5% toward the parent, MLPs 5% away from it) raises PSNR by 0.075 dB on 70 and 0.091 dB on 200 held-out episodes, but it also makes the rollouts 3% smoother, and blurring the released model's output to the same sharpness buys about half of that gain.",
   "repo": "https://github.com/Quinn-Ma/embodied-wm-weight-editing",
   "site": "https://embodied-wm-weight-editing.pages.dev",
   "date": "December 2026"
@@ -35,6 +35,10 @@
   [
    "results/wm/vids/cmp_191.mp4",
    "cmp_191.mp4"
+  ],
+  [
+   "paper/figs/blur.png",
+   "blur.png"
   ]
  ],
  "tables": {
@@ -81,20 +85,45 @@
     "expo_sattn_a-0.1",
     "expo_xattn_a-0.1",
     "expo_mlp_a-0.1",
-    "expo_adaln_a-0.3"
+    "expo_adaln_a-0.3",
+    "expo_adaln_a-0.05",
+    "expo_mlp_a0.05",
+    "pm_adaln-0.05_mlp0.05"
    ]
   },
   "test": {
    "grid": "wm_test",
    "tags": [
     "expo_a-0.02",
-    "expo_a0.02"
+    "expo_a0.02",
+    "expo_xattn_a-0.1",
+    "expo_mlp_a0.1",
+    "expo_mlp_a0.05",
+    "expo_adaln_a-0.05",
+    "pm_adaln-0.05_mlp0.05"
+   ]
+  },
+  "shuf": {
+   "grid": "wm_shuf",
+   "tags": [
+    "ac_true",
+    "expo_a-0.1",
+    "expo_a0.05"
+   ],
+   "base_label": "θ<sub>1</sub>, shuffled actions"
+  },
+  "test2": {
+   "grid": "wm_test2",
+   "tags": [
+    "expo_adaln_a-0.05",
+    "expo_mlp_a0.05",
+    "pm_adaln-0.05_mlp0.05"
    ]
   }
  },
  "text": {
-  "__NCONF__": "30+",
-  "__MODTEXT__": "",
-  "__CONTROLS__": "<p class=\"note\">Random-direction and action-shuffle controls are still running; this page will be updated when they finish.</p>"
+  "__NCONF__": "38",
+  "__MODTEXT__": "The curves are also one-sided: moving the adaLN layers 10% <i>toward</i> the parent costs nothing in PSNR, and 5% toward it even gains 0.08 dB, while self-attention and the MLPs are the reverse (interpolating the MLPs costs 0.27 dB, extrapolating them by 5% gains 0.06 dB). The symmetric curve of the full update is the sum of per-module curves that lean in opposite directions, so no single scalar step along Δ can help, but a per-module step might.",
+  "__CONTROLS__": "<h3>Controls</h3><p><b>Random directions.</b> Replacing Δ in every matrix by a random matrix of the same norm costs 0.004 dB at the size of ExPO α = 0.05 (ExPO: 0.31 dB) and 0.05 dB at the size of α = 0.1 (ExPO: 0.99 dB). The basin around θ<sub>1</sub> is wide in generic directions and 20–75× narrower along the direction it was trained along, which is exactly the direction extrapolation uses.</p><p><b>Shuffled actions.</b> Giving every episode another episode's actions costs θ<sub>1</sub> 6.2 dB, so the rollouts follow the actions and the metric measures it. Under shuffled actions, WiSE-FT α = −0.1 costs nothing (with true actions: −0.97 dB): moving toward the parent mainly removes action following, which the parent never had.</p>{{shuf}}<p class=\"note\">Base row: θ<sub>1</sub> with shuffled actions; the other rows are differences to it.</p>"
  }
 }

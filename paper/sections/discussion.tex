@@ -1,21 +1,32 @@
 \section{Discussion and Limitations}
 \label{sec:discussion}
 
-We set out to improve an embodied world model by editing its weights along the update that made it embodied, and
-found no edit that does. The released fine-tune is a local optimum along its own update, in both directions, and
-the closest edits are at best indistinguishable from it on held-out episodes. The result is narrow (one model pair,
-one dataset, pixel metrics), but the mechanism behind it is not specific to Cosmos: the directions that training-free
-extrapolation amplifies, the dominant singular directions of the update and the nearly rank-one conditioning
-pathway, are exactly the directions in which the fine-tune is most sharply optimal. Where the update is high-rank
-(the MLPs), the loss is flat to first order, but flat is not better.
+We set out to improve an embodied world model by editing its weights along the update that made it embodied. Steps
+along the whole update, scaled or spectrally filtered, do not help: the released fine-tune is a local optimum along
+its own update, in both directions, and the closest such edits are at best indistinguishable from it on held-out
+episodes. The mechanism is not specific to Cosmos: the directions that training-free extrapolation amplifies, the
+dominant singular directions of the update and the nearly rank-one conditioning pathway, are exactly the directions
+in which the fine-tune is most sharply optimal, while random directions of the same size are almost free.
+Splitting the step by module exposes curves that lean in opposite directions, and a two-number step fitted to them
+does raise held-out PSNR, by less than a tenth of a dB, while making the rollouts slightly smoother.
 
 \paragraph{When could a training-free edit help?}
 ExPO's justification is that alignment training stops early along a direction in which the loss is still
-decreasing~\citep{zheng2025expo}. That predicts an asymmetric curve with its optimum at $\alpha>0$. We see a curve
-that is nearly symmetric around $\alpha=0$, i.e.\ the embodied fine-tune ran to convergence along its own update.
-Training-free extrapolation is therefore more likely to help when the fine-tune was short or strongly regularized
-(as in preference optimization), and the curvature table (Table~\ref{tab:curv}) is a cheap way to check this:
-thirty rollouts per direction suffice to see whether the curve is symmetric.
+decreasing~\citep{zheng2025expo}. That predicts an asymmetric curve with its optimum at $\alpha>0$. For the whole
+update we see a curve that is nearly symmetric around $\alpha=0$, i.e.\ the embodied fine-tune ran to convergence
+along its own update. The per-module curves are asymmetric, but in opposite directions, and their optima are close
+to $\theta_1$ ($|\alpha|\approx0.05$). Training-free extrapolation is therefore more likely to help when the
+fine-tune was short or strongly regularized (as in preference optimization). Checking this is cheap: one SVD pass
+over the update and thirty rollouts at $\pm\alpha$ per module show whether the curves are symmetric and where the
+sharp directions are (Tables~\ref{tab:anatomy} and~\ref{tab:curv}).
+
+\paragraph{Why the parent direction of the adaLN layers?}
+The adaLN layers map the diffusion time step to per-channel scales and shifts, and the fine-tune changed them
+almost along a single direction. Moving them back toward the parent by 5\% of that change makes the rollouts
+smoother and raises PSNR, while moving them away sharpens the rollouts and costs PSNR quickly. One reading is that
+the fine-tune re-tuned the noise-level schedule of the denoiser toward sharper, more committal samples, and that
+pixel metrics, which reward hedging, prefer a little less of it. Whether the smoother rollouts are better for
+policy evaluation or planning is not something our metrics can tell.
 
 \paragraph{Why LLM recipes do not transfer directly.}
 Training-free extrapolation was developed for alignment updates that are small, close to linear in their effect, and
@@ -28,10 +39,14 @@ Section~\ref{sec:spectrum} is cheap to compute and, in our experiments, a good g
 (i) One model pair. Cosmos-Predict2.5-2B is the smallest public video foundation model with a released embodied
 fine-tune; other pairs (the multi-view AgiBot fine-tune, Cosmos Policy) exist but need their own data and
 simulators, and we did not run them. (ii) One dataset and pixel metrics. We measure PSNR, SSIM and LPIPS against
-recorded Bridge videos on 100 episodes; we did not compute FVD, did not test action-following separately (e.g., by
-re-estimating actions from the predicted video), and did not test downstream use such as policy evaluation.
+recorded Bridge videos on 300 episodes and check action following only with the shuffle control; we did not
+compute FVD, re-estimate actions from the predicted video, or test downstream use such as policy evaluation.
 (iii) Sampling noise. Every model sees the same diffusion noise per chunk, which makes paired differences precise,
 but a single seed per episode cannot separate an edit's effect from its interaction with that seed.
-(iv) Selection. We choose the step size and rank on 30 episodes and report the chosen configurations on 70
-disjoint ones; the screening grid is small, and a finer search could find better or more fragile edits.
-(v) Compute. All runs share GPUs with other jobs, which slowed them but does not affect the outputs.
+(iv) Selection. We choose steps on 30 episodes; the held-out sets guard against selection bias for the edits we
+tested, but the screening grid is small, and a finer search could find better or more fragile edits. Seven edits
+were tested on the 70 test episodes; the per-module step's interval there and on the 200 further episodes stays
+above zero.
+(v) Sharpness measure. Mean gradient magnitude is a crude proxy for detail; a perceptual or frequency-resolved
+analysis could attribute the PSNR gain more precisely.
+(vi) Compute. All runs share GPUs with other jobs, which slowed them but does not affect the outputs.

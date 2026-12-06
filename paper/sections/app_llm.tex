@@ -20,8 +20,10 @@ save edited LLMs in fp32 and run vLLM in fp32 (Table~\ref{tab:llm32}); a bf16 ru
 \paragraph{Results.}
 Extrapolating the whole update hurts every benchmark, and IFEval most (Table~\ref{tab:llm32}). Restricting the
 extrapolation to the rank-64 head reduces the damage on GSM8K but not on IFEval, while extrapolating the tail is
-harmless. Hence the behaviour change of DPO lives in a low-rank head, and the tail behaves like noise, but on this
-pair pushing further along the head is not an improvement. \draftnote{Update with the full A32 / B32 grids.}
+harmless. Even the smallest step, ExPO with $\alpha=0.5$, lowers IFEval significantly ($-3.5$ and $-2.5$
+points) and leaves GSM8K and MATH500 unchanged. Hence the behaviour change of DPO lives in a low-rank head, and the
+tail behaves like noise, but on this pair pushing further along the head is not an improvement either.
+\LLMSTATUS{}
 
 \begin{table}[h]
 \centering\small

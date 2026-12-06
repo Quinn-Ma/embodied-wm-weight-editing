@@ -19,25 +19,33 @@ action-conditioned fine-tune~\citep{cosmos2025predict25}. Besides ExPO and WiSE-
 extrapolation} (SpEx), which applies the step only to the top singular directions of each matrix's update (or only
 to the rest), with a rank that is fixed or chosen per matrix without data; we also restrict every edit to one kind
 of matrix and compare against random directions of the same size. We measure the fidelity of full autoregressive
-rollouts on Bridge test episodes over three horizons, choose edits on 30 episodes and test them on 70 others.
+rollouts on Bridge test episodes over three horizons, choose edits on 30 episodes and test them on 70 and then 200
+others, and check that the metric measures action following and not just blur.
 
 \paragraph{Findings.}
 \begin{itemize}
-\item \textbf{No edit improves the world model.} Every one of \NEDITS{} edits is worse than or indistinguishable
-from $\theta_1$ on the selection episodes; on held-out episodes, ExPO with $\alpha=0.02$ is significantly worse
-($-0.09$\,dB) and WiSE-FT with $\alpha=-0.02$ is indistinguishable (Section~\ref{sec:results}).
+\item \textbf{Weight extrapolation does not help.} Every ExPO, WiSE-FT and SpEx edit of the full update is worse
+than or indistinguishable from $\theta_1$; on held-out episodes, ExPO with $\alpha=0.02$ is significantly worse
+($-0.09$\,dB) and WiSE-FT with $\alpha=-0.02$ is indistinguishable (Sections~\ref{sec:expo}--\ref{sec:test}).
 \item \textbf{The embodied update is large and split by function.} The fine-tune moved the weights by 37\% of their
 norm, two orders of magnitude more than LLM alignment steps. Self-attention and MLPs changed by 65--71\% in
 high-rank directions; the adaLN conditioning layers changed by 29\% in essentially one direction
 (Section~\ref{sec:spectrum}).
-\item \textbf{$\theta_1$ is a local optimum whose sharpness follows the update's rank.} Moving either way along the
-update hurts, almost symmetrically. Per unit of squared edit size, the adaLN direction is about 14 times sharper
-than the whole update, the top-64 singular directions two to four times sharper, attention and the spectral tail
-flatter, and the MLP direction flat within our resolution (Sections~\ref{sec:spex} and~\ref{sec:modules}).
-ExPO and SpEx-\textsc{head} amplify exactly the sharpest directions.
+\item \textbf{$\theta_1$ is a local optimum whose sharpness follows the update's rank.} Per unit of squared edit
+size, extrapolating the adaLN layers is about 14 times sharper than a step along the whole update, the top-64
+singular directions two to four times sharper, the MLP direction ten times flatter, and random directions flatter
+still (Sections~\ref{sec:spex} and~\ref{sec:modules}). ExPO and SpEx-\textsc{head} amplify exactly the sharpest
+directions.
+\item \textbf{Per module, the curves are one-sided.} Interpolating the adaLN layers toward the parent is nearly free
+while extrapolating them is costly, and self-attention and the MLPs lean the other way. A per-module step fitted to
+these curves on 30 episodes raises held-out PSNR by 0.075\,dB (70 episodes) and 0.091\,dB (200 episodes), with
+unchanged SSIM and LPIPS (Sections~\ref{sec:pm} and~\ref{sec:test}).
+\item \textbf{That gain is partly smoothing.} The edited rollouts are 3\% less sharp; blurring $\theta_1$'s output
+to the same sharpness gains half as much PSNR, at a higher LPIPS cost (Section~\ref{sec:blur}). Shuffling the actions
+costs $\theta_1$ 6.2\,dB, so the metric does measure action following (Section~\ref{sec:shuf}).
 \item \textbf{LLM contrast.} On OLMo-2-1B, whose update is tiny and half bf16 rounding noise, extrapolating the full
 update or its head also hurts reasoning and instruction following, and the tail is inert (Appendix~\ref{app:llm}).
 \end{itemize}
-We release code, grids, per-episode scores and side-by-side rollouts. The result is negative, but the anatomy of
-the update (Section~\ref{sec:spectrum}) costs one SVD pass and predicts which edits are safe, which we hope saves
-others the rollouts.
+We release code, grids, per-episode scores and side-by-side rollouts. The anatomy of the update
+(Section~\ref{sec:spectrum}) costs one SVD pass, and a handful of rollouts at $\pm\alpha$ per module shows whether
+there is anything to gain, which we hope saves others the full sweep.

@@ -1,0 +1,16 @@
+\begin{tabular}{lrrr}
+\toprule
+Change to $\theta_1$'s rollouts & $\Delta$PSNR (dB) & $\Delta$LPIPS & $\Delta$sharpness \\
+\midrule
+per-module (adaLN $-0.05$, MLP $+0.05$) & +0.091$^*$ & +0.0005 & -3.1$^*$\% \\
+WiSE-FT $\alpha{=}-0.05$ [adaLN] & +0.044$^*$ & +0.0004$^*$ & -2.3$^*$\% \\
+ExPO $\alpha{=}+0.05$ [MLP] & +0.037$^*$ & +0.0000 & -0.8$^*$\% \\
+\midrule
+Gaussian blur of $\theta_1$'s output, $\sigma=0.35$\,px & +0.031$^*$ & +0.0008$^*$ & -1.8$^*$\% \\
+Gaussian blur of $\theta_1$'s output, $\sigma=0.37$\,px & +0.048$^*$ & +0.0018$^*$ & -3.2$^*$\% \\
+Gaussian blur of $\theta_1$'s output, $\sigma=0.4$\,px & +0.074$^*$ & +0.0042$^*$ & -5.8$^*$\% \\
+Gaussian blur of $\theta_1$'s output, $\sigma=0.5$\,px & +0.094$^*$ & +0.0210$^*$ & -15.1$^*$\% \\
+\midrule
+recorded video (reference) & & & +13.2$^*$\% \\
+\bottomrule
+\end{tabular}

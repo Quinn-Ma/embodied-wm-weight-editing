@@ -1,0 +1,26 @@
+\begin{tabular}{lcccccc}
+\toprule
+Config & PSNR$\uparrow$ & SSIM$\uparrow$ & LPIPS$\downarrow$ & PSNR h1--12 & PSNR h13--24 & PSNR h25+ \\
+\midrule
+$\theta_1$ (action-cond) & 23.66 & 0.822 & 0.080 & 27.20 & 21.71 & 21.81 \\
+\midrule
+ExPO $\alpha{=}0.1$ & \textit{-0.99} & \textit{-0.021} & \textit{+0.012} & \textit{-1.12} & \textit{-0.66} & \textit{-1.29} \\
+WiSE-FT $\alpha{=}-0.1$ & \textit{-0.97} & \textit{-0.022} & \textit{+0.013} & \textit{-1.38} & \textit{-0.80} & \textit{-0.72} \\
+ExPO $\alpha{=}0.3$ [adaLN] & \textit{-2.56} & \textit{-0.056} & \textit{+0.029} & \textit{-2.61} & \textit{-2.34} & \textit{-2.71} \\
+ExPO $\alpha{=}0.1$ [adaLN] & \textit{-0.44} & \textit{-0.007} & \textit{+0.003} & \textit{-0.43} & \textit{-0.45} & \textit{-0.52} \\
+WiSE-FT $\alpha{=}-0.05$ [adaLN] & \textbf{+0.08} & -0.000 & +0.000 & +0.02 & \textbf{+0.11} & \textbf{+0.09} \\
+WiSE-FT $\alpha{=}-0.1$ [adaLN] & -0.01 & \textit{-0.004} & \textit{+0.002} & -0.11 & +0.10 & -0.01 \\
+WiSE-FT $\alpha{=}-0.3$ [adaLN] & \textit{-1.21} & \textit{-0.051} & \textit{+0.030} & \textit{-1.79} & \textit{-0.71} & \textit{-1.00} \\
+ExPO $\alpha{=}0.1$ [self-attn] & -0.14 & \textit{-0.004} & \textit{+0.003} & -0.01 & -0.12 & \textit{-0.33} \\
+WiSE-FT $\alpha{=}-0.1$ [self-attn] & \textit{-0.27} & \textit{-0.003} & \textit{+0.002} & \textit{-0.40} & \textit{-0.26} & -0.07 \\
+ExPO $\alpha{=}0.1$ [cross-attn] & -0.02 & -0.001 & +0.000 & -0.01 & -0.02 & -0.01 \\
+WiSE-FT $\alpha{=}-0.1$ [cross-attn] & +0.01 & +0.000 & -0.000 & -0.01 & +0.02 & +0.00 \\
+ExPO $\alpha{=}0.5$ [MLP] & \textit{-1.75} & \textit{-0.071} & \textit{+0.047} & \textit{-2.30} & \textit{-1.02} & \textit{-1.94} \\
+ExPO $\alpha{=}0.25$ [MLP] & \textit{-0.34} & \textit{-0.015} & \textit{+0.009} & \textit{-0.46} & -0.02 & \textit{-0.54} \\
+ExPO $\alpha{=}0.1$ [MLP] & -0.00 & \textit{-0.003} & \textit{+0.002} & +0.03 & +0.13 & -0.15 \\
+ExPO $\alpha{=}0.05$ [MLP] & +0.06 & -0.001 & +0.001 & +0.05 & +0.06 & +0.09 \\
+WiSE-FT $\alpha{=}-0.1$ [MLP] & \textit{-0.27} & \textit{-0.003} & \textit{+0.002} & \textit{-0.34} & \textit{-0.28} & -0.07 \\
+ExPO $\alpha{=}0.1$ [all but adaLN] & \textit{-0.24} & \textit{-0.006} & \textit{+0.005} & -0.20 & -0.10 & \textit{-0.46} \\
+per-module (adaLN -0.05, MLP +0.05) & +0.08 & \textit{-0.001} & \textit{+0.001} & \textbf{+0.10} & \textbf{+0.16} & +0.02 \\
+\bottomrule
+\end{tabular}

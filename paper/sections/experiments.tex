@@ -52,7 +52,14 @@ times more PSNR than a step along the full update, and a step along the tail abo
 dominant singular directions are therefore the directions in which $\theta_1$ is most sharply optimal, consistent
 with the observation that gradient descent moves mostly within a few high-curvature
 directions~\citep{gurari2018tiny}. Amplifying them, which is what ExPO and SpEx-\textsc{head} do, is the worst
-possible edit of a given size. \draftnote{Random-direction control: same size, \dots}
+possible edit of a given size.
+
+\paragraph{Random directions of the same size are nearly free.} As a control we replace $\D$ in each matrix by a
+random Gaussian matrix with the same Frobenius norm (\textsc{rand}, same $s$ as ExPO). At $\alpha=0.05$ it costs
+$0.004$\,dB ($[-0.02,+0.02]$), against $0.31$\,dB for ExPO and WiSE-FT, and at $\alpha=0.1$ it costs $0.05$\,dB,
+against about one dB. In terms of $\kappa$, the update direction is 20 to 75 times sharper than a generic direction.
+The basin of $\theta_1$ is wide in generic directions and narrow along the direction it was trained along, which
+is exactly the direction that training-free extrapolation uses.
 
 \begin{figure}[t]
 \centering
@@ -65,43 +72,85 @@ possible edit of a given size. \draftnote{Random-direction control: same size, \
 \subsection{Where the update is sharp}
 \label{sec:modules}
 
-We now restrict ExPO to one kind of matrix at a time, leaving all others at $\theta_1$
-(Table~\ref{tab:screen}, rows marked with a module). With $\alpha=0.1$, extrapolating only the adaLN modulation
-layers loses $0.45$\,dB, although it is the smallest of the four edits ($s=0.65\times10^{-2}$). Self-attention
-loses $0.14$\,dB (frames 25+: $0.33$\,dB), cross-attention $0.02$\,dB, and the MLPs, which carry the largest
-share of the update, lose nothing in PSNR ($-0.003$\,dB, interval $[-0.11, +0.09]$), with small but significant
-losses in SSIM and LPIPS. The four module losses add up to $0.60$\,dB, less than the $0.99$\,dB of the full step, so
-the modules also interact.
+We now restrict ExPO and WiSE-FT to one kind of matrix at a time, leaving all others at $\theta_1$
+(Table~\ref{tab:modules}). With $\alpha=0.1$, extrapolating only the adaLN modulation layers loses $0.45$\,dB,
+although it is the smallest of the four edits ($s=0.65\times10^{-2}$). Self-attention loses $0.14$\,dB (frames 25+:
+$0.33$\,dB), cross-attention $0.02$\,dB, and the MLPs, which carry the largest share of the update, lose nothing in
+PSNR ($-0.003$\,dB, interval $[-0.11, +0.09]$), with small but significant losses in SSIM and LPIPS. The four
+module losses add up to $0.60$\,dB, less than the $0.99$\,dB of the full step, so the modules also interact.
+
+The per-module curves are not symmetric. Moving the adaLN layers the same distance \emph{toward} the parent
+($\alpha=-0.1$) costs nothing measurable in PSNR ($-0.01$\,dB, $[-0.12,+0.11]$; SSIM and LPIPS are slightly
+worse): along the conditioning pathway $\theta_1$
+sits at the edge of a cliff, not at the bottom of a bowl, and extrapolation steps over the edge. Self-attention is
+the opposite: interpolating costs $0.27$\,dB, extrapolating $0.14$\,dB. Cross-attention is flat both ways ($+0.01$
+and $-0.02$\,dB). The nearly symmetric curve of the full update (Figure~\ref{fig:alpha}) is therefore the sum of
+one-sided curves that lean in opposite directions, which also explains why no single scalar step along $\D$
+can improve the model.
 
 Near a local optimum the loss grows quadratically with the step, so we compare directions by an effective
 curvature $\kappa=-\Delta\mathrm{PSNR}/s^2$, where $s=\|\theta-\theta_1\|/\|\theta_1\|$ (Table~\ref{tab:curv}). The
-ranking is consistent across all edits: the adaLN step is about 14 times sharper than a step along the whole update,
-the rank-64 head two to four times sharper, the attention layers and the tail two to five times flatter, and the MLP
-direction is flat within our resolution. The parts of the update that are low-rank (the adaLN layers, whose update
-is nearly rank one, and the head of every matrix) are where $\theta_1$ is most sharply optimal; the high-rank
-parts, the MLPs and the tail, are nearly flat to first order but, as Section~\ref{sec:spex} shows, still do not
-improve when amplified. \draftnote{WiSE-FT per module ($\alpha=-0.1$) and larger MLP-only / all-but-adaLN steps.}
+ranking is consistent across all edits: extrapolating the adaLN layers is about 14 times sharper than a step along
+the whole update, the rank-64 head two to four times sharper, the attention layers and the tail two to five times
+flatter, and the MLP direction about ten times flatter (its curve is flat at $\alpha=+0.1$ only because its
+maximum lies at $\alpha>0$, Section~\ref{sec:pm}). Random directions are flatter still. The parts of the update
+that are low-rank (the adaLN layers, whose update is nearly rank one, and the head of every matrix) are where
+$\theta_1$ is most sharply optimal in the direction that ExPO takes; the high-rank parts, the MLPs and the tail,
+are much flatter. Larger steps confirm that no module is flat: extrapolating the MLPs by $0.25$ and $0.5$ costs
+$0.34$ and $1.75$\,dB, moving the adaLN layers by $\pm0.3$ costs $2.57$\,dB outward and $1.21$\,dB inward, and
+ExPO on every matrix except the adaLN layers costs $0.24$\,dB at $\alpha=0.1$, a quarter of the full step's loss.
 
 \begin{table}[t]
 \centering\scriptsize
 \setlength{\tabcolsep}{4pt}
-\caption{Effective curvature along each edit of size $s\le0.045$ on the selection episodes, sorted from sharpest
+\caption{Module-restricted ExPO / WiSE-FT on the selection episodes (30). Only the named matrices are moved; all
+others stay at $\theta_1$. Same format as Table~\ref{tab:screen}.}
+\label{tab:modules}
+\input{tables/wm_modules}
+\end{table}
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Effective curvature along each edit of size $s\le0.04$ on the selection episodes, sorted from sharpest
 to flattest. $\kappa=-\Delta\mathrm{PSNR}/s^2$ with the 95\% paired bootstrap interval; italic: $\Delta$PSNR
 significantly below zero.}
 \label{tab:curv}
 \input{tables/curv}
 \end{table}
 
-\subsection{Held-out test and action following}
+\subsection{A per-module step}
+\label{sec:pm}
+
+The one-sided module curves suggest that a step chosen per module could do what no scalar step along $\D$ can.
+Fitting $f(\alpha)=a\alpha+b\alpha^2$ (with $f(0)=0$) through each module's two screened points $\alpha=\pm0.1$
+predicts a maximum at $\alpha\approx-0.05$ for the adaLN layers (predicted gain $0.05$\,dB) and at
+$\alpha\approx+0.05$ for the MLPs ($0.03$\,dB); for the attention layers the predicted gains are below
+$0.01$\,dB. On the selection episodes, moving the adaLN layers by $\alpha=-0.05$ gains $0.08$\,dB ($[0.02, 0.15]$,
+the only significant gain in this study), the MLP step gains $0.06$\,dB ($[-0.03, 0.12]$), and both together gain
+$0.08$\,dB ($[-0.00, 0.16]$) with slightly worse SSIM and LPIPS (Table~\ref{tab:modules}). These steps were chosen
+on the selection episodes, so their gains there are biased upward; we test all three on held-out episodes
+in Section~\ref{sec:test}.
+
+\subsection{Held-out test}
 \label{sec:test}
 
-Only two edits on the selection episodes have intervals that touch zero in PSNR: ExPO and WiSE-FT with
-$|\alpha|=0.02$. We re-evaluate both on the 70 disjoint test episodes (Table~\ref{tab:test}; $\theta_1$ on these
-episodes comes from the same 100-episode run that provided the noise floor, with identical inputs and noise).
-ExPO with $\alpha=0.02$ is significantly worse ($-0.09$\,dB, interval $[-0.13,-0.06]$), in the first and second
-chunk alike. WiSE-FT with $\alpha=-0.02$ is indistinguishable from $\theta_1$ in PSNR ($-0.02$\,dB,
-$[-0.07,+0.04]$) and slightly but significantly worse in SSIM and LPIPS. No edit improves on the released model on
-held-out episodes.
+We re-evaluate on held-out episodes every edit whose selection interval in PSNR touches or exceeds zero: ExPO and
+WiSE-FT with $|\alpha|=0.02$, the cross-attention and MLP steps with $|\alpha|=0.1$, and the three steps of
+Section~\ref{sec:pm}. We use the 70 test episodes (Table~\ref{tab:test}; $\theta_1$ on these episodes comes from
+the 100-episode run that also gave the noise floor, with identical inputs and noise) and, for the per-module steps,
+a second test set of 200 further Bridge test episodes, disjoint from the first 100 (Table~\ref{tab:test2}). All
+held-out runs were started before any held-out result for these edits was available.
+
+The scalar edits do not survive. ExPO with $\alpha=0.02$ is significantly worse ($-0.09$\,dB,
+$[-0.13,-0.06]$); WiSE-FT with $\alpha=-0.02$, cross-attention WiSE-FT and MLP ExPO with $|\alpha|=0.1$ are
+indistinguishable from $\theta_1$ in PSNR (all within $\pm0.02$\,dB) and slightly worse in SSIM or LPIPS. The
+per-module steps do survive. Moving the adaLN layers toward the parent ($\alpha=-0.05$) gains $0.05$\,dB on the 70
+test episodes and \TWOADA{} on the 200; the MLP step gains $0.02$\,dB (not significant) and $0.04$\,dB; both
+together gain $0.075$\,dB ($[0.045, 0.106]$) and $0.091$\,dB ($[0.055, 0.132]$), with the gain in the second and
+third chunk. SSIM and LPIPS do not change significantly overall, but LPIPS on frames 25+ is slightly worse
+($+0.002$ on the 200 episodes). This is the only edit in our study that raises held-out PSNR, and the gain is
+small, 0.4\% of the PSNR.
 
 \begin{table}[t]
 \centering\scriptsize
@@ -111,7 +160,74 @@ held-out episodes.
 \input{tables/wm_test}
 \end{table}
 
-\draftnote{Action-shuffle control: does the metric see the actions?}
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Second test set: 200 further Bridge test episodes, disjoint from the selection and test episodes, run as
+four parts of 50 and pooled. Same format as Table~\ref{tab:screen}.}
+\label{tab:test2}
+\input{tables/wm_test2}
+\end{table}
+
+\subsection{Is the per-module step a better world model?}
+\label{sec:blur}
+
+PSNR rewards predictions that hedge: under uncertainty about the future, a smoother frame has lower expected
+squared error than a sharp but misplaced one. We therefore measure the sharpness of every rollout (mean absolute
+horizontal and vertical intensity gradient of the predicted frames) and compare the edits with plain Gaussian
+blurring of $\theta_1$'s own output (Table~\ref{tab:sharp}, Figure~\ref{fig:blur}). $\theta_1$'s rollouts are already 12\% less sharp
+than the recorded video. The per-module step makes them another 3.1\% less sharp, and across all held-out edits
+the PSNR change runs opposite to the sharpness change (ExPO $\alpha=0.02$: $+0.8\%$ sharper, $-0.09$\,dB).
+Blurring $\theta_1$'s output to the same sharpness ($\sigma=0.37$\,px) gains $0.048$\,dB and costs
+$0.0018$ LPIPS; the per-module step gains $0.091$\,dB at no significant LPIPS cost. About half of its gain is thus
+what smoothing alone buys, and the rest is not explained by blur. We read this as a small trade of sharpness for
+pixel fidelity that is more efficient than post-hoc blurring, not as a clearly better world model: none of our
+metrics measures whether the smoother rollouts are more useful for policy evaluation or planning.
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Sharpness check on the 200 second-test episodes. $\Delta$sharpness: relative change of the mean
+gradient magnitude of the predicted frames; $^*$: 95\% paired bootstrap interval excludes zero. Rows below the
+line blur $\theta_1$'s rollouts after the fact.}
+\label{tab:sharp}
+\input{tables/sharp_test2}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figs/blur.pdf}
+\caption{PSNR (left) and LPIPS (right) change against the change in sharpness of the predicted frames, both
+relative to $\theta_1$, on the 200 second-test episodes (filled markers, solid curve) and the 70 test episodes
+(open markers, dotted curve). Curves: Gaussian blur of $\theta_1$'s own rollouts, $\sigma$ from 0 to 0.5\,px.
+Error bars: 95\% paired bootstrap intervals. Edits that smooth the rollouts gain PSNR, the one that sharpens them
+(ExPO $+0.02$) loses it; the per-module step lies above the blur curve in PSNR and below it in LPIPS.}
+\label{fig:blur}
+\end{figure}
+
+\subsection{Action following}
+\label{sec:shuf}
+
+\paragraph{Action-shuffle control.} Pixel fidelity could in principle be dominated by visual quality rather than
+by how well the rollout follows the commanded actions. We therefore give every selection episode the action and
+state sequences of another selection episode (a fixed cyclic derangement, matched to the episode's own length),
+keep its own first frame and recorded video as the target, and roll out
+$\theta_1$ and two edits (Table~\ref{tab:shuf}). With shuffled actions, $\theta_1$ loses $6.2$\,dB
+($[5.3, 7.0]$), in all three horizons, so the rollouts follow the actions and the metric measures it. The edits
+behave differently under shuffled actions: WiSE-FT with $\alpha=-0.1$ costs nothing in PSNR ($+0.01$\,dB,
+$[-0.07,+0.11]$; it costs $0.97$\,dB with the true actions), while ExPO with $\alpha=0.05$ still costs $0.15$\,dB
+(against $0.31$\,dB). Moving toward the parent thus removes mainly action following, which the parent never had;
+extrapolating also degrades the action-independent part of the prediction.
+
+\begin{table}[t]
+\centering\scriptsize
+\setlength{\tabcolsep}{4pt}
+\caption{Action-shuffle control on the 30 selection episodes. Base row: $\theta_1$ rolled out with another
+episode's actions; other rows: differences to it (the $\theta_1$ row with the true actions shows how much the actions
+matter).}
+\label{tab:shuf}
+\input{tables/wm_shuf}
+\end{table}
 
 \begin{table}[t]
 \centering\scriptsize

@@ -5,7 +5,7 @@
   <div class="kpis">
    <div class="kpi"><b>Cosmos-Predict2.5-2B</b><span>θ<sub>0</sub> = released parent (308eb96c), θ<sub>1</sub> = robot/action-cond (Bridge)</span></div>
    <div class="kpi"><b>__NCONF__ edits</b><span>ExPO, WiSE-FT, SpEx head / tail / proj, per-module, random-direction control</span></div>
-   <div class="kpi"><b>30 + 70 episodes</b><span>select on 30 Bridge test episodes, confirm on 70 disjoint ones</span></div>
+   <div class="kpi"><b>30 + 70 + 200 episodes</b><span>select on 30 Bridge test episodes, confirm on 70 and then 200 disjoint ones</span></div>
    <div class="kpi"><b>full rollouts</b><span>official autoregressive inference, PSNR / SSIM / LPIPS by horizon</span></div>
   </div>
   </section>
@@ -39,15 +39,25 @@
   </div>
   </section>
 
-  <section><h2>Held-out test</h2>
-  <p>Only two edits had selection intervals touching zero: ExPO and WiSE-FT with |α| = 0.02. On 70 disjoint test episodes, ExPO α = +0.02 is significantly worse (−0.09 dB, 95% CI [−0.13, −0.06]) and WiSE-FT α = −0.02 is indistinguishable from θ<sub>1</sub> in PSNR (−0.02 dB, [−0.07, +0.04]) and slightly worse in SSIM and LPIPS. No edit beats the released model.</p>
+  <section><h2>Finding 5 — a per-module step helps a little, partly by smoothing</h2>
+  <p>We fitted a quadratic to each module's two-sided curve on the selection episodes and took a small step in each module's better direction: adaLN layers 5% <i>toward</i> the parent, MLPs 5% <i>away</i> from it, everything else at θ<sub>1</sub>. On the 30 selection episodes this gains 0.08 dB (95% interval just touching zero). We then froze the edits and tested them on two disjoint sets of Bridge test episodes.</p>
+  <h3>Held-out test (70 episodes)</h3>
+  <p>ExPO α = +0.02 is significantly worse (−0.09 dB, 95% CI [−0.13, −0.06]) and WiSE-FT α = −0.02 is indistinguishable from θ<sub>1</sub>. The per-module step gains <b>+0.075 dB</b> [+0.045, +0.106]; adaLN −0.05 alone gains +0.054 dB.</p>
   {{test}}
+  <p class="note">Base row: θ<sub>1</sub> on the 70 test episodes; the other rows are differences to it.</p>
+  <h3>Second test (200 more episodes)</h3>
+  <p>On 200 further episodes, disjoint from both sets above, the per-module step gains <b>+0.091 dB</b> [+0.055, +0.132], with SSIM and LPIPS unchanged overall (LPIPS slightly worse on frames 25+). Both of its parts help on their own.</p>
+  {{test2}}
+  <p class="note">Base row: θ<sub>1</sub> on the 200 second-test episodes, run as four parts of 50 and pooled.</p>
+  <h3>Is it a better world model, or just a smoother one?</h3>
+  <p>PSNR rewards hedging: under uncertainty, a smoother frame has lower expected squared error than a sharp but misplaced one. The edited rollouts are 3.1% less sharp (mean image gradient) than θ<sub>1</sub>'s, which are already 12% less sharp than the recorded video. Across all held-out edits, PSNR goes up when sharpness goes down (ExPO +0.02 is 0.8% sharper and loses 0.09 dB). Blurring θ<sub>1</sub>'s own output to the same sharpness (σ = 0.37 px) gains 0.048 dB and costs 0.0018 LPIPS; the per-module step gains 0.091 dB with no significant LPIPS cost. So about half of the gain is what smoothing buys, and the rest is not explained by blur.</p>
+  <figure><img src="assets/blur.png" alt="PSNR and LPIPS vs sharpness" loading="lazy"><figcaption><b>Figure 4.</b> ΔPSNR (left) and ΔLPIPS (right) against Δsharpness, all relative to θ<sub>1</sub>. Curves: Gaussian blur of θ<sub>1</sub>'s own rollouts. Filled markers: 200 second-test episodes; open markers: 70 test episodes. The per-module step lies above the blur curve in PSNR and below it in LPIPS.</figcaption></figure>
   __CONTROLS__
   </section>
 
   <section><h2>What this means</h2>
-  <p>Training-free extrapolation works for LLM alignment because preference training stops early along a direction in which the loss is still falling. The embodied fine-tune did not stop early: the quality curve along its update is nearly symmetric around θ<sub>1</sub>, so the fine-tune converged along that direction, and the update's dominant singular directions are where the optimum is sharpest. Before trying ExPO-style edits on another fine-tune, one SVD pass over the update (which parts are low-rank, how big is it) and a handful of rollouts at ±α tell you whether there is anything to gain.</p>
-  <p class="note">Limitations: one model pair (the smallest public embodied pair), one dataset (Bridge), pixel metrics only (no FVD, no downstream policy evaluation), one noise seed per episode. The OLMo-2-1B probe in the paper's appendix shows the same pattern on a tiny, bf16-quantized update: extrapolating the head hurts, the tail is inert.</p>
+  <p>Training-free extrapolation works for LLM alignment because preference training stops early along a direction in which the loss is still falling. The embodied fine-tune did not stop early: the quality curve along its whole update is nearly symmetric around θ<sub>1</sub>, so the fine-tune converged along that direction, and the update's dominant singular directions are where the optimum is sharpest. Split by module, the curves are asymmetric in opposite directions, and a two-number step fitted to them gives a small, replicated PSNR gain (+0.08–0.09 dB) that trades a little sharpness for pixel fidelity, more efficiently than post-hoc blur. Whether smoother rollouts are better for policy evaluation or planning is not something pixel metrics can tell. Before trying ExPO-style edits on another fine-tune, one SVD pass over the update and a handful of rollouts at ±α per module tell you whether there is anything to gain.</p>
+  <p class="note">Limitations: one model pair (the smallest public embodied pair), one dataset (Bridge), pixel metrics only (no FVD, no downstream policy evaluation), one noise seed per episode, a small screening grid. The OLMo-2-1B probe in the paper's appendix shows the same pattern on a tiny, bf16-quantized update: extrapolating the head hurts, the tail is inert.</p>
   </section>
 
   <section><h2>Paper (draft)</h2><div class="thumbs"><a href="assets/paper.pdf" target="_blank" rel="noopener"><img src="assets/page1.png" alt="Page 1" loading="lazy"></a><a href="assets/paper.pdf" target="_blank" rel="noopener"><img src="assets/page2.png" alt="Page 2" loading="lazy"></a><a href="assets/paper.pdf" target="_blank" rel="noopener"><img src="assets/page3.png" alt="Page 3" loading="lazy"></a><a href="assets/paper.pdf" target="_blank" rel="noopener"><img src="assets/page4.png" alt="Page 4" loading="lazy"></a></div><p class="muted"><a href="assets/paper.pdf" target="_blank" rel="noopener">Download PDF</a></p></section>

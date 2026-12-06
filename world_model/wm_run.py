@@ -73,11 +73,13 @@ def main():
             if c["mode"] == "none":
                 ckpt = theta1
             else:
-                ckpt = f"{HOME}/wexp/tmp_wm/{tag}.pt"
+                ckpt = f"{HOME}/wexp/tmp_wm/{name}__{tag}.pt"
                 cmd = [PY, f"{CODE}/wm_edit.py", "--theta0", theta0, "--theta1", theta1, "--mode", c["mode"],
                        "--alpha", str(c.get("alpha", 0)), "--rank", str(c.get("rank", "64")), "--out", ckpt]
                 if c.get("only"):
                     cmd += ["--only", c["only"]]
+                if c.get("alpha_map"):
+                    cmd += ["--alpha_map", c["alpha_map"]]
                 if g.get("save_dtype"):
                     cmd += ["--save_dtype", g["save_dtype"]]
                 if c["mode"] not in ("expo", "rand") and g.get("cache_dir"):
@@ -85,7 +87,7 @@ def main():
                 sh(cmd, log)
             params = dict(json.load(open(f"{CODE}/bridge_params.json")), input_root=root, save_root=gd,
                           start=g.get("ep_start", 0), end=g.get("ep_end", n))
-            pj = f"{HOME}/wexp/tmp_wm/{tag}_params.json"
+            pj = f"{HOME}/wexp/tmp_wm/{name}__{tag}_params.json"
             os.makedirs(os.path.dirname(pj), exist_ok=True)
             json.dump(params, open(pj, "w"))
             sh([PY, "examples/action_conditioned.py", "-i", pj, "-o", gd, "--checkpoint-path", ckpt,
@@ -100,10 +102,10 @@ def main():
             print("FAIL", tag, e, flush=True)
         finally:
             if c["mode"] != "none":
-                st = f"{HOME}/wexp/tmp_wm/{tag}.pt.stats.json"
+                st = f"{HOME}/wexp/tmp_wm/{name}__{tag}.pt.stats.json"
                 if os.path.exists(st):
                     shutil.copy(st, f"{RES}/{name}/{tag}.edit_stats.json")
-                for f in glob.glob(f"{HOME}/wexp/tmp_wm/{tag}.pt*"):
+                for f in glob.glob(f"{HOME}/wexp/tmp_wm/{name}__{tag}.pt*"):
                     os.remove(f)
     print("GRID_DONE", flush=True)
 

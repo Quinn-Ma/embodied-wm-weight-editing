@@ -80,6 +80,8 @@ def main():
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--report_json", default=None)
     ap.add_argument("--only", default="", help="comma list of substrings; edit only matching keys (others = theta1)")
+    ap.add_argument("--alpha_map", default="", help="per-module step for expo, e.g. 'adaln_modulation:-0.05,.mlp.layer:0.05'; "
+                    "keys matching none of the substrings stay at theta1 (overrides --alpha and --only)")
     ap.add_argument("--cache", default=None, help="file with the per-matrix head P_r(delta) for this rank rule; "
                     "read if it exists, otherwise computed and written (so alpha sweeps reuse one SVD pass)")
     a = ap.parse_args()
@@ -92,6 +94,10 @@ def main():
             json.dump(js, open(a.report_json, "w"))
         return
     only = [s for s in a.only.split(",") if s]
+    amap = [(x.rsplit(":", 1)[0], float(x.rsplit(":", 1)[1])) for x in a.alpha_map.split(",") if x]
+    if amap:
+        assert a.mode == "expo", "--alpha_map is only defined for expo"
+        only = [m for m, _ in amap]
     out, stats = {}, {}
     Hc, Hnew = None, None
     if a.cache and os.path.exists(a.cache):
@@ -103,6 +109,10 @@ def main():
         if not (k in sd0 and sd0[k].shape == w1.shape and is_edit_key(k, w1)) or (only and not any(s in k for s in only)):
             out[k] = w1; continue
         D = w1.float() - sd0[k].float()
+        if amap:
+            al = next(v for m, v in amap if m in k)
+            out[k] = (w1.float() + al * D).to(torch.float32 if a.save_dtype == "float32" else w1.dtype)
+            continue
         if a.mode == "rand":
             import zlib
             g = torch.Generator().manual_seed(zlib.crc32(k.encode()))

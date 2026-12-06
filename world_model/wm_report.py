@@ -4,6 +4,12 @@ Usage: python wm_report.py <results/wm/GRIDNAME> [--base ac]"""
 import json, os, sys, glob
 import numpy as np
 
+
+def amap_label(s):
+    short = {"adaln_modulation": "adaLN", ".cross_attn.": "cross-attn", ".self_attn.": "self-attn", ".mlp.layer": "MLP"}
+    parts = [x.rsplit(":", 1) for x in s.split(",") if x]
+    return ", ".join("%s %+g" % (short.get(k, k), float(v)) for k, v in parts)
+
 d = sys.argv[1]
 BASE = sys.argv[sys.argv.index("--base") + 1] if "--base" in sys.argv else "ac"
 rng = np.random.default_rng(0)
@@ -52,7 +58,9 @@ def label(t):
     r = rows[t]
     m = r["mode"]
     if m == "none":
-        return "θ1 (action-cond)" if t == BASE else "θ1 re-run (noise floor)"
+        return ("θ1 (action-cond)" if t == BASE else "θ1, true actions" if t == "ac_true" else "θ1 re-run (noise floor)")
+    if r.get("alpha_map"):
+        return "per-module (" + amap_label(r["alpha_map"]) + ")"
     if m == "expo":
         mod = {"adaln_modulation": " [adaLN]", ".cross_attn.": " [cross-attn]", ".self_attn.": " [self-attn]", ".mlp.layer": " [MLP]",
                ".cross_attn.,.self_attn.,.mlp.layer": " [all but adaLN]"}.get(r.get("only", ""), "")
@@ -113,7 +121,9 @@ def tlabel(t):
     r = rows[t]
     m = r["mode"]
     if m == "none":
-        return "$\\theta_1$ (action-cond)" if t == BASE else "$\\theta_1$ re-run (noise floor)"
+        return ("$\\theta_1$ (action-cond)" if t == BASE else "$\\theta_1$, true actions" if t == "ac_true" else "$\\theta_1$ re-run (noise floor)")
+    if r.get("alpha_map"):
+        return "per-module (" + amap_label(r["alpha_map"]) + ")"
     if m == "expo":
         mod = {"adaln_modulation": " [adaLN]", ".cross_attn.": " [cross-attn]", ".self_attn.": " [self-attn]",
                ".mlp.layer": " [MLP]",
@@ -127,15 +137,27 @@ def tlabel(t):
     return f"\\textsc{{{m}}} $r{{=}}${rk} $\\alpha{{=}}{r['alpha']}$"
 
 
-for t in ORDER:
-    rr = res.get(t, {})
-    cols = [("psnr_all", "psnr"), ("ssim_all", "ssim"), ("lpips_all", "lpips"), ("psnr_h1_12", "psnr_h1_12"),
-            ("psnr_h13_24", "psnr_h13_24"), ("psnr_h25p", "psnr_h25p")]
-    tex.append(tlabel(t) + " & " + " & ".join(tcell(rr.get(k), m if t != BASE else m, t) for k, m in cols) + " \\\\")
-    if t == BASE:
-        tex.append("\\midrule")
-tex += ["\\bottomrule", "\\end{tabular}"]
-open(os.path.join(d, "table.tex"), "w", encoding="utf-8").write("\n".join(tex) + "\n")
+def write_tex(tags, fname):
+    out = list(tex)
+    for t in tags:
+        rr = res.get(t, {})
+        cols = [("psnr_all", "psnr"), ("ssim_all", "ssim"), ("lpips_all", "lpips"), ("psnr_h1_12", "psnr_h1_12"),
+                ("psnr_h13_24", "psnr_h13_24"), ("psnr_h25p", "psnr_h25p")]
+        out.append(tlabel(t) + " & " + " & ".join(tcell(rr.get(k), m, t) for k, m in cols) + " \\\\")
+        if t == BASE:
+            out.append("\\midrule")
+    out += ["\\bottomrule", "\\end{tabular}"]
+    open(os.path.join(d, fname), "w", encoding="utf-8").write("\n".join(out) + "\n")
+
+
+# main table: everything except module-restricted rows; module table: theta1, full +-0.1, module rows by module
+mod_tags = [] if "--single" in sys.argv else [t for t in ORDER if rows[t].get("only") or rows[t].get("alpha_map")]
+write_tex([t for t in ORDER if t not in mod_tags], "table.tex")
+if mod_tags:
+    MO = ["adaln_modulation", ".self_attn.", ".cross_attn.", ".mlp.layer", ".cross_attn.,.self_attn.,.mlp.layer"]
+    full = [t for t in ORDER if rows[t]["mode"] == "expo" and not rows[t].get("only") and abs(rows[t]["alpha"]) == 0.1]
+    mod_tags.sort(key=lambda t: (MO.index(rows[t].get("only", "")) if rows[t].get("only", "") in MO else 9, -rows[t]["alpha"]))
+    write_tex([BASE] + sorted(full, key=lambda t: -rows[t]["alpha"]) + mod_tags, "table_modules.tex")
 
 # figures
 import matplotlib

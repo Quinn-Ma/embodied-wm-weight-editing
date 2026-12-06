@@ -1,0 +1,11 @@
+\begin{tabular}{lcccccc}
+\toprule
+Config & PSNR$\uparrow$ & SSIM$\uparrow$ & LPIPS$\downarrow$ & PSNR h1--12 & PSNR h13--24 & PSNR h25+ \\
+\midrule
+$\theta_1$ (action-cond) & 17.47 & 0.736 & 0.187 & 19.73 & 15.90 & 16.59 \\
+\midrule
+$\theta_1$, true actions & \textbf{+6.18} & \textbf{+0.086} & \textbf{-0.107} & \textbf{+7.47} & \textbf{+5.81} & \textbf{+5.22} \\
+WiSE-FT $\alpha{=}-0.1$ & +0.01 & \textit{-0.012} & \textit{+0.004} & \textit{-0.12} & +0.11 & +0.08 \\
+ExPO $\alpha{=}0.05$ & \textit{-0.14} & \textit{-0.006} & +0.003 & \textit{-0.08} & \textit{-0.12} & \textit{-0.27} \\
+\bottomrule
+\end{tabular}

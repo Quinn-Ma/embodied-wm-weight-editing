@@ -3,6 +3,12 @@ Near a local optimum the loss is quadratic in the step, so kappa compares direct
 Usage: python curv_table.py <results/wm/wm_screen> <dose.json> <out.tex> [max_size]"""
 import json, os, sys
 
+
+def amap_label(s):
+    short = {"adaln_modulation": "adaLN", ".cross_attn.": "cross-attn", ".self_attn.": "self-attn", ".mlp.layer": "MLP"}
+    parts = [x.rsplit(":", 1) for x in s.split(",") if x]
+    return ", ".join("%s %+g" % (short.get(k, k), float(v)) for k, v in parts)
+
 d, dose, out = sys.argv[1:4]
 SMAX = float(sys.argv[4]) if len(sys.argv) > 4 else 0.045
 rows = {json.loads(l)["tag"]: json.loads(l) for l in open(os.path.join(d, "summary.jsonl"), encoding="utf-8")}
@@ -13,6 +19,8 @@ MOD = {"adaln_modulation": "adaLN", ".cross_attn.": "cross-attn", ".self_attn.":
 def label(t):
     r = rows[t]
     m, a = r["mode"], r.get("alpha")
+    if r.get("alpha_map"):
+        return "per-module", amap_label(r["alpha_map"]), None
     if m == "expo":
         where = MOD.get(r.get("only", ""), "all matrices")
         return ("WiSE-FT" if a < 0 else "ExPO"), where, a
