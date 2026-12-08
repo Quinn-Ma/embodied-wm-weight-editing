@@ -12,7 +12,7 @@ fine-tuned checkpoint along its own update.
 ExPO~\citep{zheng2025expo} showed that $\theta_1+\alpha(\theta_1-\theta_0)$ can improve DPO/RLHF models on
 preference benchmarks. The authors also note that it amplifies the alignment tax and needs a dev-set-tuned $\alpha$.
 Extrapolation Merging~\citep{extrapmerge2025} combines extrapolation with merging. For RLVR, recent work
-observes near-linear training dynamics and extrapolates along a rank-1 trajectory estimated from several
+observes near-linear training dynamics and extrapolates along low-rank trajectories estimated from several
 intermediate checkpoints~\citep{linear2026rlvr,next2026,relex2026}. DoTS~\citep{dots2026} searches two scalar
 coefficients of SFT/RLVR task vectors. Our setting needs only two public checkpoints and no training
 trajectory, and it targets a different model family: action-conditioned video world models.
