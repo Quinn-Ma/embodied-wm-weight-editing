@@ -46,8 +46,8 @@ $\theta_1$ itself by up to 0.16\,dB.
 blurring $\theta_1$'s output to the same sharpness gains between half as much and more PSNR, depending on the seed
 set (Section~\ref{sec:blur}). Shuffling the actions costs $\theta_1$ 6.2\,dB, so the metric does measure action
 following (Section~\ref{sec:shuf}).
-\item \textbf{LLM contrast.} On OLMo-2-1B, whose update is tiny and half bf16 rounding noise, extrapolating the full
-update or its head also hurts reasoning and instruction following, and the tail is inert (Appendix~\ref{app:llm}).
+\item \textbf{LLM contrast.} On two OLMo-2-1B updates (SFT$\to$DPO and DPO$\to$RLVR), each tiny and about half bf16
+rounding noise, extrapolating the full update or its head also hurts reasoning and instruction following, and the tail is inert (Appendix~\ref{app:llm}).
 \end{itemize}
 We release code, grids, per-episode scores and side-by-side rollouts. The anatomy of the update
 (Section~\ref{sec:spectrum}) costs one SVD pass, and a handful of rollouts at $\pm\alpha$ per module shows whether

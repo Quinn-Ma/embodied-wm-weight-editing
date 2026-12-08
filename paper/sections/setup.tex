@@ -30,5 +30,5 @@ precomputed empty-prompt embedding shipped with the checkpoint, so outputs are u
 
 \paragraph{LLM probe.}
 To study the method where the update is small and well understood, we also edit OLMo-2-1B~\citep{olmo2}
-along its public SFT$\to$DPO step and score GSM8K~\citep{cobbe2021gsm8k} (1{,}319), MATH500~\citep{hendrycks2021math}
+along its public SFT$\to$DPO and DPO$\to$RLVR steps and score GSM8K~\citep{cobbe2021gsm8k} (1{,}319), MATH500~\citep{hendrycks2021math}
 and IFEval~\citep{zhou2023ifeval} with greedy vLLM decoding. This probe is in Appendix~\ref{app:llm}.
